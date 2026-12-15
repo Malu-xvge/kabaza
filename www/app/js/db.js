@@ -7,6 +7,7 @@
   var KBZ = window.KBZ || (window.KBZ = {});
   var cfg = window.KBZ_CONFIG || {};
   var client = null;
+  var realtimeStarted = false;
   var baseDemo = !cfg.supabaseUrl || !cfg.supabaseAnonKey;
   var testOverride = null;
   var TEST_SESSION_KEY = 'kbz_test_session_v1';
@@ -114,7 +115,7 @@
 
   function demoProducts() {
     return PRODUCT_SEED.map(function (p, i) {
-      var cat = CATEGORIES.filter(function (c) { return c.id.indexOf(p[1].toString().padStart(16, '0')) > -1; })[0];
+      var cat = CATEGORIES.filter(function (c) { return Number(c.id.slice(-3)) === Number(p[1]); })[0];
       var isAlcohol = p[1] === 103;
       return {
         id: '00000000-0000-0000-0000-' + String(1000 + i).padStart(12, '0'),
@@ -162,7 +163,8 @@
         pricing_mode: 'map',
         hide_ride_prices: false,
         hide_product_prices: false,
-        price_per_km: 5000,
+        base_fare: 1500,
+        price_per_km: 450,
         flag_fares: 'Call 0999 000 000 to agree the fare before the ride.'
       },
       fixedPrices: [
@@ -192,6 +194,7 @@
         // Lightweight migration for existing demo stores.
         var defs = demoDefaults();
         if (!data.settings) data.settings = defs.settings;
+        if (data.settings && data.settings.base_fare == null) data.settings.base_fare = defs.settings.base_fare;
         if (data.settings && data.settings.price_per_km == null) data.settings.price_per_km = defs.settings.price_per_km;
         if (data.settings && data.settings.pricing_mode == null) data.settings.pricing_mode = defs.settings.pricing_mode;
         if (data.settings && data.settings.hide_ride_prices == null) data.settings.hide_ride_prices = defs.settings.hide_ride_prices;
@@ -247,6 +250,24 @@
     return result.data;
   }
 
+  // Realtime is only useful for a live Supabase session. Starting it during
+  // boot makes the offline/test sandbox retry an unreachable WebSocket, so it
+  // is started lazily once getSession() confirms a real account.
+  function startRealtime() {
+    if (realtimeStarted || demoMode()) return;
+    realtimeStarted = true;
+    try {
+      needSb().channel('kbz-global')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, function () { emit('orders'); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'order_events' }, function () { emit('order_events'); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'riders' }, function () { emit('riders'); })
+        .subscribe();
+    } catch (e) {
+      realtimeStarted = false;
+      console.warn('[KABAZA] realtime init skipped', e);
+    }
+  }
+
   // ---------------------------------------------------------------------- init
   async function init() {
     if (!baseDemo) {
@@ -258,19 +279,6 @@
     if (demoMode()) {
       readDemo();
       return { demo: true, testAccount: testOverride };
-    }
-    // Do not block boot on realtime subscription setup.
-    try {
-      var c = needSb();
-      c.channel('kbz-global').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, function () {
-        emit('orders');
-      }).on('postgres_changes', { event: '*', schema: 'public', table: 'order_events' }, function () {
-        emit('order_events');
-      }).on('postgres_changes', { event: '*', schema: 'public', table: 'riders' }, function () {
-        emit('riders');
-      }).subscribe();
-    } catch (e) {
-      console.warn('[KABAZA] realtime init skipped', e);
     }
     return { demo: false };
   }
@@ -339,6 +347,7 @@
       if (cachedFallback && cachedFallback.profile) return cachedFallback;
       return null;
     }
+    startRealtime();
     var profile = await withTimeout(getProfile(session.user.id), 5000, null);
     if (!profile) {
       var cached = getCachedSession();

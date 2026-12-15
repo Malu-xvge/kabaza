@@ -154,18 +154,18 @@
   async function captureLocation(statusId) {
     var el = statusId ? document.getElementById(statusId) : null;
     if (el) el.textContent = 'Reading your location?';
-    if (!navigator.geolocation) { if (el) el.textContent = 'Location is not available on this device.'; return null; }
-    return new Promise(function (resolve) {
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        var out = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
-        saveLocation(out);
-        if (el) el.textContent = 'Location ready (' + out.lat.toFixed(4) + ', ' + out.lng.toFixed(4) + ').';
-        resolve(out);
-      }, function () {
-        if (el) el.textContent = 'Location permission needed. Turn on location and try again.';
-        resolve(null);
-      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
-    });
+    var res = (KBZ.permissions && KBZ.permissions.requestLocation)
+      ? await KBZ.permissions.requestLocation({ highAccuracy: true })
+      : null;
+    if (!res || !res.granted || typeof res.lat !== 'number') {
+      if (el) el.textContent = 'Location permission needed. Turn on location and try again.';
+      return null;
+    }
+    var out = { lat: res.lat, lng: res.lng, accuracy: res.accuracy || null };
+    saveLocation(out);
+    try { localStorage.setItem('kbz_last_location', JSON.stringify(out)); } catch (e) {}
+    if (el) el.textContent = 'Location ready (' + out.lat.toFixed(4) + ', ' + out.lng.toFixed(4) + ').';
+    return out;
   }
 
   // ------------------------------------------------------------------- home
@@ -210,7 +210,7 @@
           '</button>' +
         '</div>' +
         (active ? '<div style="margin-top:18px">' + activeOrderCard(active) + '</div>' : '') +
-        '<h2 class="section-title">Suggestions</h2>' +
+        '<h2 class="section-title">Quick actions</h2>' +
         '<div class="service-shortcuts">' +
           shortcut('ride','Ride','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M8 14l2-3 4-1 2 3"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg>') +
           shortcut('delivery','Delivery','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7v-5z"/><circle cx="8" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg>') +
@@ -281,34 +281,6 @@
   }
 
   // ----------------------------------------------- ride & delivery ordering
-  function priceMapSVG(origin, dest, km) {
-    var size = 320;
-    var cx = 70, cy = 170;
-    var scale = 7.2;
-    var r = Math.max(20, Math.min(130, Number(km || 1) * scale));
-    var dx = cx + r;
-    var dy = cy - Math.min(90, r * 0.45);
-    var rings = [1,2,3,4].map(function (n) {
-      var rr = Math.max(18, n * scale);
-      return '<circle cx="'+cx+'" cy="'+cy+'" r="'+rr+'" fill="none" stroke="#9fd3ff" stroke-width="1" stroke-dasharray="4 4"/>' +
-        '<text x="'+(cx+rr+3)+'" y="'+(cy-3)+'" font-size="9" fill="#5a7089">'+n+'km</text>';
-    }).join('');
-    return '<svg viewBox="0 0 '+size+' 220" class="price-map" role="img" aria-label="Distance map">' +
-      '<defs><linearGradient id="mapg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#d7ecfb"/></linearGradient></defs>' +
-      '<rect x="0" y="0" width="'+size+'" height="220" rx="16" fill="url(#mapg)"/>' +
-      '<path d="M0 150 C50 130 90 170 150 145 C210 120 260 140 320 125 L320 220 L0 220 Z" fill="#c9e7d7" opacity=".7"/>' +
-      '<path d="M20 70 L120 60 L190 90 L290 70" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>' +
-      '<path d="M20 70 L120 60 L190 90 L290 70" fill="none" stroke="#b7d6ea" stroke-width="3" stroke-linecap="round"/>' +
-      rings +
-      '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="rgba(76,201,240,.10)" stroke="#4cc9f0" stroke-width="2"/>' +
-      '<line x1="'+cx+'" y1="'+cy+'" x2="'+dx+'" y2="'+dy+'" stroke="#0b3a72" stroke-width="2.5"/>' +
-      '<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#0b3a72"/><circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#4cc9f0"/>' +
-      '<circle cx="'+dx+'" cy="'+dy+'" r="7" fill="#f5b642"/><circle cx="'+dx+'" cy="'+dy+'" r="3" fill="#fff"/>' +
-      '<text x="'+(cx+10)+'" y="'+(cy+18)+'" font-size="10" fill="#082247">'+ui.esc(origin||'Pickup')+'</text>' +
-      '<text x="'+Math.min(250,dx-10)+'" y="'+Math.max(14,dy-10)+'" font-size="10" fill="#082247">'+ui.esc(dest||'Dropoff')+'</text>' +
-      '</svg>';
-  }
-
   function mapEmbedHTML(originLabel, destLabel, originLatLng, destLatLng) {
     var src = '';
     if (originLatLng && destLatLng && typeof originLatLng.lat === 'number' && typeof destLatLng.lat === 'number') {
@@ -1087,176 +1059,6 @@
         ui.toast(err.message || 'Could not save profile', 'error');
       }
     });
-  }
-
-  function readSavedLocation() {
-    try { var v = JSON.parse(localStorage.getItem(LOCATION_KEY) || 'null'); return v && typeof v.lat === 'number' ? v : null; } catch (e) { return null; }
-  }
-  function saveLocation(pos) { try { localStorage.setItem(LOCATION_KEY, JSON.stringify(pos)); } catch (e) {} }
-  async function captureLocation(statusId) {
-    var el = statusId ? document.getElementById(statusId) : null;
-    if (el) el.textContent = 'Reading your location?';
-    if (!navigator.geolocation) { if (el) el.textContent = 'Location is not available on this device.'; return null; }
-    return new Promise(function (resolve) {
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        var out = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
-        saveLocation(out);
-        if (el) el.textContent = 'Location ready (' + out.lat.toFixed(4) + ', ' + out.lng.toFixed(4) + ').';
-        resolve(out);
-      }, function () {
-        if (el) el.textContent = 'Location permission needed. Turn on location and try again.';
-        resolve(null);
-      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
-    });
-  }
-
-  // ------------------------------------------------------------------- home
-  function renderFloatingCart() {
-    var existing = document.getElementById('floating-cart');
-    var n = cartCount();
-    if (!n) { if (existing) existing.remove(); return; }
-    var total = cart().reduce(function(sum,i){ return sum + Number(i.price||0)*Number(i.qty||0); }, 0);
-    var html = '<a class="floating-cart" id="floating-cart" href="#/cart"><span>View cart <small>(' + n + ')</small></span><span>' + ui.money(total) + '</span></a>';
-    if (existing) { existing.outerHTML = html; return; }
-    var host = document.querySelector('.page') || main();
-    if (host) host.insertAdjacentHTML('beforeend', html);
-  }
-  function shortcut(path, label, icon) {
-    return '<a class="shortcut" href="#/' + path + '"><span class="shortcut__icon">' + icon + '</span><span class="shortcut__label">' + ui.esc(label) + '</span></a>';
-  }
-
-  function wireProducts() {
-    ui.on(main(), 'click', '[data-add]', async function (e, btn) {
-      var p = await db.getProduct(btn.getAttribute('data-add'));
-      if (p) await addToCart(p);
-    });
-  }
-
-  // ----------------------------------------------- ride & delivery ordering
-  function priceMapSVG(origin, dest, km) {
-    var size = 320;
-    var cx = 70, cy = 170;
-    var scale = 7.2;
-    var r = Math.max(20, Math.min(130, Number(km || 1) * scale));
-    var dx = cx + r;
-    var dy = cy - Math.min(90, r * 0.45);
-    var rings = [1,2,3,4].map(function (n) {
-      var rr = Math.max(18, n * scale);
-      return '<circle cx="'+cx+'" cy="'+cy+'" r="'+rr+'" fill="none" stroke="#9fd3ff" stroke-width="1" stroke-dasharray="4 4"/>' +
-        '<text x="'+(cx+rr+3)+'" y="'+(cy-3)+'" font-size="9" fill="#5a7089">'+n+'km</text>';
-    }).join('');
-    return '<svg viewBox="0 0 '+size+' 220" class="price-map" role="img" aria-label="Distance map">' +
-      '<defs><linearGradient id="mapg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#d7ecfb"/></linearGradient></defs>' +
-      '<rect x="0" y="0" width="'+size+'" height="220" rx="16" fill="url(#mapg)"/>' +
-      '<path d="M0 150 C50 130 90 170 150 145 C210 120 260 140 320 125 L320 220 L0 220 Z" fill="#c9e7d7" opacity=".7"/>' +
-      '<path d="M20 70 L120 60 L190 90 L290 70" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>' +
-      '<path d="M20 70 L120 60 L190 90 L290 70" fill="none" stroke="#b7d6ea" stroke-width="3" stroke-linecap="round"/>' +
-      rings +
-      '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="rgba(76,201,240,.10)" stroke="#4cc9f0" stroke-width="2"/>' +
-      '<line x1="'+cx+'" y1="'+cy+'" x2="'+dx+'" y2="'+dy+'" stroke="#0b3a72" stroke-width="2.5"/>' +
-      '<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#0b3a72"/><circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#4cc9f0"/>' +
-      '<circle cx="'+dx+'" cy="'+dy+'" r="7" fill="#f5b642"/><circle cx="'+dx+'" cy="'+dy+'" r="3" fill="#fff"/>' +
-      '<text x="'+(cx+10)+'" y="'+(cy+18)+'" font-size="10" fill="#082247">'+ui.esc(origin||'Pickup')+'</text>' +
-      '<text x="'+Math.min(250,dx-10)+'" y="'+Math.max(14,dy-10)+'" font-size="10" fill="#082247">'+ui.esc(dest||'Dropoff')+'</text>' +
-      '</svg>';
-  }
-
-  function serviceTile(path, name, sub, icon, badge) {
-    return '<a class="service-tile" href="#/' + path + '">' +
-      '<div class="service-tile__top"><div class="service-tile__name">' + ui.esc(name) + '</div><div class="service-tile__icon">' + icon + '</div></div>' +
-      '<div><div class="service-tile__sub">' + ui.esc(sub) + '</div>' + (badge ? '<div style="margin-top:10px"><span class="service-tile__badge">' + ui.esc(badge) + '</span></div>' : '') + '</div>' +
-    '</a>';
-  }
-
-  function orderRow(o) {
-    var icon = o.kind === 'ride' ? '🏍' : o.kind === 'delivery' ? '📦' : '🛍';
-    return '<a class="order-row" href="#/orders/' + ui.esc(o.id) + '">' +
-      '<span class="order-row__icon">' + icon + '</span>' +
-      '<span class="order-row__main"><strong>' + ui.esc(o.kind === 'shop' ? (o.age_verified ? 'Shop order · 18+' : 'Shop order') : o.kind.charAt(0).toUpperCase() + o.kind.slice(1)) + '</strong>' +
-        '<small>' + ui.esc(o.dropoff_address || '—') + '</small>' +
-        '<small class="muted">' + ui.date(o.created_at) + '</small></span>' +
-      '<span class="order-row__right">' + ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></span>' +
-    '</a>';
-  }
-
-  function readSavedLocation() {
-    try { var v = JSON.parse(localStorage.getItem(LOCATION_KEY) || 'null'); return v && typeof v.lat === 'number' ? v : null; } catch (e) { return null; }
-  }
-  function saveLocation(pos) { try { localStorage.setItem(LOCATION_KEY, JSON.stringify(pos)); } catch (e) {} }
-  async function captureLocation(statusId) {
-    var el = statusId ? document.getElementById(statusId) : null;
-    if (el) el.textContent = 'Reading your location?';
-    if (!navigator.geolocation) { if (el) el.textContent = 'Location is not available on this device.'; return null; }
-    return new Promise(function (resolve) {
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        var out = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
-        saveLocation(out);
-        if (el) el.textContent = 'Location ready (' + out.lat.toFixed(4) + ', ' + out.lng.toFixed(4) + ').';
-        resolve(out);
-      }, function () {
-        if (el) el.textContent = 'Location permission needed. Turn on location and try again.';
-        resolve(null);
-      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
-    });
-  }
-
-  // ------------------------------------------------------------------- home
-  function shortcut(path, label, icon) {
-    return '<a class="shortcut" href="#/' + path + '"><span class="shortcut__icon">' + icon + '</span><span class="shortcut__label">' + ui.esc(label) + '</span></a>';
-  }
-
-  function wireProducts() {
-    ui.on(main(), 'click', '[data-add]', async function (e, btn) {
-      var p = await db.getProduct(btn.getAttribute('data-add'));
-      if (p) await addToCart(p);
-    });
-  }
-
-  // ----------------------------------------------- ride & delivery ordering
-  function priceMapSVG(origin, dest, km) {
-    var size = 320;
-    var cx = 70, cy = 170;
-    var scale = 7.2;
-    var r = Math.max(20, Math.min(130, Number(km || 1) * scale));
-    var dx = cx + r;
-    var dy = cy - Math.min(90, r * 0.45);
-    var rings = [1,2,3,4].map(function (n) {
-      var rr = Math.max(18, n * scale);
-      return '<circle cx="'+cx+'" cy="'+cy+'" r="'+rr+'" fill="none" stroke="#9fd3ff" stroke-width="1" stroke-dasharray="4 4"/>' +
-        '<text x="'+(cx+rr+3)+'" y="'+(cy-3)+'" font-size="9" fill="#5a7089">'+n+'km</text>';
-    }).join('');
-    return '<svg viewBox="0 0 '+size+' 220" class="price-map" role="img" aria-label="Distance map">' +
-      '<defs><linearGradient id="mapg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#d7ecfb"/></linearGradient></defs>' +
-      '<rect x="0" y="0" width="'+size+'" height="220" rx="16" fill="url(#mapg)"/>' +
-      '<path d="M0 150 C50 130 90 170 150 145 C210 120 260 140 320 125 L320 220 L0 220 Z" fill="#c9e7d7" opacity=".7"/>' +
-      '<path d="M20 70 L120 60 L190 90 L290 70" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>' +
-      '<path d="M20 70 L120 60 L190 90 L290 70" fill="none" stroke="#b7d6ea" stroke-width="3" stroke-linecap="round"/>' +
-      rings +
-      '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="rgba(76,201,240,.10)" stroke="#4cc9f0" stroke-width="2"/>' +
-      '<line x1="'+cx+'" y1="'+cy+'" x2="'+dx+'" y2="'+dy+'" stroke="#0b3a72" stroke-width="2.5"/>' +
-      '<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#0b3a72"/><circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#4cc9f0"/>' +
-      '<circle cx="'+dx+'" cy="'+dy+'" r="7" fill="#f5b642"/><circle cx="'+dx+'" cy="'+dy+'" r="3" fill="#fff"/>' +
-      '<text x="'+(cx+10)+'" y="'+(cy+18)+'" font-size="10" fill="#082247">'+ui.esc(origin||'Pickup')+'</text>' +
-      '<text x="'+Math.min(250,dx-10)+'" y="'+Math.max(14,dy-10)+'" font-size="10" fill="#082247">'+ui.esc(dest||'Dropoff')+'</text>' +
-      '</svg>';
-  }
-
-  function serviceTile(path, name, sub, icon, badge) {
-    return '<a class="service-tile" href="#/' + path + '">' +
-      '<div class="service-tile__top"><div class="service-tile__name">' + ui.esc(name) + '</div><div class="service-tile__icon">' + icon + '</div></div>' +
-      '<div><div class="service-tile__sub">' + ui.esc(sub) + '</div>' + (badge ? '<div style="margin-top:10px"><span class="service-tile__badge">' + ui.esc(badge) + '</span></div>' : '') + '</div>' +
-    '</a>';
-  }
-
-  function orderRow(o) {
-    var icon = o.kind === 'ride' ? '🏍' : o.kind === 'delivery' ? '📦' : '🛍';
-    return '<a class="order-row" href="#/orders/' + ui.esc(o.id) + '">' +
-      '<span class="order-row__icon">' + icon + '</span>' +
-      '<span class="order-row__main"><strong>' + ui.esc(o.kind === 'shop' ? (o.age_verified ? 'Shop order · 18+' : 'Shop order') : o.kind.charAt(0).toUpperCase() + o.kind.slice(1)) + '</strong>' +
-        '<small>' + ui.esc(o.dropoff_address || '—') + '</small>' +
-        '<small class="muted">' + ui.date(o.created_at) + '</small></span>' +
-      '<span class="order-row__right">' + ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></span>' +
-    '</a>';
   }
 
   KBZ.customer = {

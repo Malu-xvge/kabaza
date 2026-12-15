@@ -99,8 +99,8 @@
         if (res && res.granted && typeof res.lat === 'number') {
           try { localStorage.setItem('kbz_last_location', JSON.stringify({ lat: res.lat, lng: res.lng, ts: Date.now() })); } catch (e) {}
           // If rider, persist location to profile record when online.
-          if (session.profile && session.profile.role === 'rider' && db.getRiderByProfile) {
-            db.getRiderByProfile(session.profile.id).then(function (r) {
+          if (session.profile && session.profile.role === 'rider' && db.getRiderForProfile) {
+            db.getRiderForProfile(session.profile.id).then(function (r) {
               if (r && r.id) return db.updateRider(r.id, { lat: res.lat, lng: res.lng });
             }).catch(function () {});
           }
@@ -319,6 +319,11 @@
       if (!guard(['customer'])) return;
       renderShell('services');
       await callView('customer', 'shop', ctx);
+    });
+    router.add('price-check', async function (ctx) {
+      if (!guard(['customer'])) return;
+      renderShell('services');
+      await callView('customer', 'priceCheck', ctx);
     });
     router.add('cart', async function (ctx) {
       if (!guard(['customer'])) return;

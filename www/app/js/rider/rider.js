@@ -250,7 +250,7 @@
 
 
   async function activity(ctx, session) {
-    var rider = await db.getRiderByProfile(session.profile.id);
+    var rider = await db.getRiderForProfile(session.profile.id);
     var jobs = rider ? await db.listOrders({ riderId: rider.id }) : [];
     main().innerHTML =
       '<div class="page uber-page">' +
@@ -292,7 +292,7 @@
   }
 
   async function profile(ctx, session) {
-    var rider = await db.getRiderByProfile(session.profile.id);
+    var rider = await db.getRiderForProfile(session.profile.id);
     var p = session.profile || {};
     var demo = KBZ.app && KBZ.app.isDemo && KBZ.app.isDemo();
     main().innerHTML =
@@ -343,5 +343,5 @@
     });
   }
 
-  KBZ.rider = { jobs: jobs, earnings: earnings, profile: profile, stopLocationWatch: stopLocationWatch };
+  KBZ.rider = { jobs: jobs, activity: activity, earnings: earnings, profile: profile, stopLocationWatch: stopLocationWatch };
 })();

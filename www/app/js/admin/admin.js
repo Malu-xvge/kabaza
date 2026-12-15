@@ -635,8 +635,9 @@
       ui.card('<h3>Pricing controls</h3>' +
         '<p class="muted">Master code switch: <code>ridePricesEnabled</code> in <code>www/app/js/config.js</code> is currently <strong>' + (cfg.ridePricesEnabled === false ? 'OFF' : 'ON') + '</strong>. Set it to <code>false</code> to hide all ride prices everywhere in one line. Admin can still manage prices here.</p>' +
         '<form id="settings-form" class="form-grid">' +
-          ui.field('Pricing mode', 'pricing_mode', { type: 'select', value: settings.pricing_mode || 'map', options: [{value:'map',label:'Map / distance (per km)'},{value:'fixed',label:'Fixed route price list'}] }) +
-          ui.field('Distance rate (MWK per km)', 'price_per_km', { type: 'number', value: settings.price_per_km || 5000 }) +
+          ui.field('Pricing mode', 'pricing_mode', { type: 'select', value: settings.pricing_mode || 'map', options: [{value:'map',label:'Map / distance estimate'},{value:'fixed',label:'Fixed route price list'}] }) +
+          ui.field('Starting fare (MWK)', 'base_fare', { type: 'number', value: settings.base_fare || 1500 }) +
+          ui.field('Distance rate (MWK per km)', 'price_per_km', { type: 'number', value: settings.price_per_km || 450 }) +
           ui.field('Delivery fee (MWK)', 'delivery_fee', { type: 'number', value: settings.delivery_fee || 700 }) +
           ui.field('Free delivery over (MWK)', 'free_delivery_over', { type: 'number', value: settings.free_delivery_over || 25000 }) +
           ui.field('Support / call number', 'support_phone', { value: settings.support_phone || cfg.supportPhone || '' }) +
@@ -646,7 +647,7 @@
           '<label class="check-row"><input type="checkbox" name="hide_product_prices"' + (productHidden ? ' checked' : '') + '> Hide product/shop prices too</label>' +
           '<div class="form-actions"><button class="btn btn--primary" type="submit">Save pricing settings</button></div>' +
         '</form>' +
-        '<p class="fineprint">Map uses an offline interactive radius view now. OpenStreetMap tiles can be added later as an optional online map mode.</p>') +
+        '<p class="fineprint">Map estimates use Google Maps with your pickup location and chosen destination. Fixed Sengabay routes stay available as admin-managed reference prices.</p>') +
       ui.card('<div class="section-head" style="margin:0 0 12px"><div><h3>Fixed route prices (Sengabay)</h3><p class="muted">Used in fixed-price mode and shown as reference when prices are hidden.</p></div><button class="btn btn--ghost btn--small" id="add-fixed-route">+ Add route</button></div>' +
         '<div class="table-wrap"><table class="table"><thead><tr><th>From</th><th>To</th><th>Price (MWK)</th><th>Actions</th></tr></thead><tbody id="fixed-routes-body">' +
           fixedPrices.map(function (r) { return fixedRouteRow(r); }).join('') +
@@ -661,7 +662,7 @@
       var v = ui.formValues(e.target);
       v.hide_ride_prices = !!ui.qs('[name="hide_ride_prices"]', e.target).checked;
       v.hide_product_prices = !!ui.qs('[name="hide_product_prices"]', e.target).checked;
-      ['delivery_fee','free_delivery_over','price_per_km'].forEach(function (k) { v[k] = Number(v[k] || 0); });
+      ['delivery_fee','free_delivery_over','base_fare','price_per_km'].forEach(function (k) { v[k] = Number(v[k] || 0); });
       for (var key in v) {
         if (!Object.prototype.hasOwnProperty.call(v, key)) continue;
         await db.saveSetting(key, v[key]);
