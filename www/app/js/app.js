@@ -9,32 +9,45 @@
   var session = null;
   var booted = false;
 
+  var ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.8V21h13V9.8"/></svg>',
+    services: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+    profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>',
+    earnings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v10H3z"/><path d="M7 12h.01M17 12h.01"/><path d="M12 10v4"/></svg>',
+    manage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="16" cy="12" r="1.5" fill="currentColor"/><circle cx="10" cy="18" r="1.5" fill="currentColor"/></svg>'
+  };
+
   var NAV = {
     customer: [
-      { path: 'home', label: 'Home', icon: '⌂' },
-      { path: 'ride', label: 'Ride', icon: '🏍' },
-      { path: 'delivery', label: 'Delivery', icon: '📦' },
-      { path: 'shop', label: 'Shop', icon: '🛍' },
-      { path: 'orders', label: 'Orders', icon: '🧾' },
-      { path: 'profile', label: 'Profile', icon: '☻' }
+      { key: 'home', path: 'home', label: 'Home', icon: ICONS.home, match: ['home'] },
+      { key: 'services', path: 'services', label: 'Services', icon: ICONS.services, match: ['services', 'ride', 'delivery', 'shop', 'cart', 'checkout', 'prices'] },
+      { key: 'activity', path: 'activity', label: 'Activity', icon: ICONS.activity, match: ['activity', 'orders'] },
+      { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
     ],
     rider: [
-      { path: 'rider', label: 'Jobs', icon: '🏍' },
-      { path: 'rider/earnings', label: 'Earnings', icon: '💰' },
-      { path: 'profile', label: 'Profile', icon: '☻' }
+      { key: 'home', path: 'rider', label: 'Home', icon: ICONS.home, match: ['rider'] },
+      { key: 'earnings', path: 'rider/earnings', label: 'Earnings', icon: ICONS.earnings, match: ['rider/earnings'] },
+      { key: 'activity', path: 'activity', label: 'Activity', icon: ICONS.activity, match: ['activity', 'orders'] },
+      { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
     ],
     admin: [
-      { path: 'admin', label: 'Dashboard', icon: '▦' },
-      { path: 'admin/products', label: 'Products', icon: '🏷' },
-      { path: 'admin/vendors', label: 'Vendors', icon: '🏬' },
-      { path: 'admin/orders', label: 'Orders', icon: '🧾' },
-      { path: 'admin/riders', label: 'Riders', icon: '🏍' },
-      { path: 'admin/users', label: 'Users', icon: '👥' },
-      { path: 'admin/zones', label: 'Zones & pricing', icon: '📍' },
-      { path: 'admin/ledger', label: 'Provenance', icon: '⛓' },
-      { path: 'admin/settings', label: 'Settings', icon: '⚙' }
+      { key: 'home', path: 'admin', label: 'Home', icon: ICONS.home, match: ['admin'] },
+      { key: 'manage', path: 'admin/manage', label: 'Manage', icon: ICONS.manage, match: ['admin/manage', 'admin/products', 'admin/vendors', 'admin/riders', 'admin/users', 'admin/zones', 'admin/ledger', 'admin/settings'] },
+      { key: 'activity', path: 'admin/orders', label: 'Activity', icon: ICONS.activity, match: ['admin/orders', 'activity', 'orders'] },
+      { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
     ]
   };
+
+  var ADMIN_MANAGE = [
+    { path: 'admin/products', label: 'Products' },
+    { path: 'admin/vendors', label: 'Vendors' },
+    { path: 'admin/riders', label: 'Riders' },
+    { path: 'admin/users', label: 'Users' },
+    { path: 'admin/zones', label: 'Zones & pricing' },
+    { path: 'admin/ledger', label: 'Provenance' },
+    { path: 'admin/settings', label: 'Settings' }
+  ];
 
   function role() {
     return (session && session.profile && session.profile.role) || 'customer';
@@ -110,95 +123,69 @@
     ui.toast('Signed out', 'success');
   }
 
+  function tabActive(item, activePath) {
+    var p = String(activePath || '');
+    if (item.key === 'home' && item.path === 'admin') return p === 'admin';
+    if (item.key === 'home' && item.path === 'rider') return p === 'rider';
+    var matches = item.match || [item.path];
+    for (var i = 0; i < matches.length; i++) {
+      var m = matches[i];
+      if (p === m || p.indexOf(m + '/') === 0 || (m !== 'home' && p.indexOf(m) === 0)) return true;
+    }
+    return false;
+  }
+
   function renderShell(activePath) {
     var app = document.getElementById('app');
     var r = role();
     var items = NAV[r] || NAV.customer;
     var p = session && session.profile;
     var demo = db.isDemo();
+    var isAdmin = r === 'admin';
+    var brandHref = '#/' + (r === 'admin' ? 'admin' : r === 'rider' ? 'rider' : 'home');
 
     app.innerHTML =
-      '<div class="app-shell app-shell--' + ui.esc(r) + '">' +
-        '<header class="topbar">' +
-          '<button class="icon-btn menu-btn" id="menu-toggle" aria-label="Menu">☰</button>' +
-          '<a href="#/' + (r === 'admin' ? 'admin' : r === 'rider' ? 'rider' : 'home') + '" class="brand">' +
+      '<div class="app-shell app-shell--' + ui.esc(r) + (isAdmin ? ' app-shell--admin' : '') + '">' +
+        '<header class="topbar topbar--uber">' +
+          '<a href="' + brandHref + '" class="brand brand--dark">' +
             '<span class="brand__mark">K</span><span class="brand__word">KABAZA</span>' +
           '</a>' +
-          '<span class="topbar__badge">' + (demo ? 'DEMO MODE' : ui.esc(r.toUpperCase())) + '</span>' +
           '<div class="topbar__spacer"></div>' +
-          '<button class="topbar__user" id="user-btn">' +
-            ui.avatar(p && p.full_name, p && p.avatar_url, 34) +
-            '<span class="topbar__user-name">' + ui.esc((p && p.full_name) || 'Account') + '</span>' +
-            '<span class="caret">▾</span>' +
-          '</button>' +
-          '<button class="icon-btn topbar__logout" id="topbar-sign-out" title="Sign out" aria-label="Sign out">↪</button>' +
+          (demo ? '<span class="demo-chip">DEMO</span>' : '') +
+          '<button class="avatar-btn" id="avatar-btn" aria-label="Profile">' + ui.avatar(p && p.full_name, p && p.avatar_url, 34) + '</button>' +
         '</header>' +
         '<div class="app-body">' +
-          '<aside class="sidebar" id="sidebar">' +
-            '<div class="sidebar__label">KABAZA</div>' +
-            items.map(function (item) {
-              var active = activePath === item.path || (item.path !== 'admin' && activePath.indexOf(item.path) === 0) ||
-                (item.path === 'admin' && activePath.indexOf('admin') === 0 &&
-                  ['admin/products','admin/vendors','admin/orders','admin/riders','admin/users','admin/zones','admin/ledger','admin/settings'].indexOf(activePath) === -1);
-              return '<a href="#/' + item.path + '" class="nav-item' + (active ? ' is-active' : '') + '">' +
-                '<span class="nav-item__icon">' + item.icon + '</span><span>' + ui.esc(item.label) + '</span></a>';
-            }).join('') +
-            '<div class="sidebar__foot">' +
-              '<button class="nav-item nav-item--danger" id="switch-role">' +
-                '<span class="nav-item__icon">⇄</span><span>Switch role</span></button>' +
-              '<button class="nav-item" id="sign-out">' +
-                '<span class="nav-item__icon">↪</span><span>Sign out</span></button>' +
-            '</div>' +
-          '</aside>' +
-          '<main class="main" id="main"></main>' +
+          (isAdmin ?
+            '<aside class="sidebar sidebar--rail" id="sidebar">' +
+              '<div class="sidebar__label">KABAZA</div>' +
+              items.map(function (item) {
+                var active = tabActive(item, activePath);
+                return '<a href="#/' + item.path + '" class="nav-item' + (active ? ' is-active' : '') + '">' +
+                  '<span class="nav-item__icon">' + item.icon + '</span><span>' + ui.esc(item.label) + '</span></a>';
+              }).join('') +
+              '<div class="sidebar__section">Manage</div>' +
+              ADMIN_MANAGE.map(function (item) {
+                var active = activePath === item.path || activePath.indexOf(item.path + '/') === 0;
+                return '<a href="#/' + item.path + '" class="nav-item nav-item--sub' + (active ? ' is-active' : '') + '"><span>' + ui.esc(item.label) + '</span></a>';
+              }).join('') +
+              '<div class="sidebar__foot">' +
+                '<a class="nav-item" href="#/profile"><span class="nav-item__icon">' + ICONS.profile + '</span><span>Profile & sign out</span></a>' +
+              '</div>' +
+            '</aside>' : '') +
+          '<main class="main main--uber" id="main"></main>' +
         '</div>' +
-        '<nav class="bottom-nav">' +
-          items.slice(0, 5).map(function (item) {
-            var active = activePath === item.path || (item.path !== 'admin' && activePath.indexOf(item.path) === 0);
+        '<nav class="bottom-nav bottom-nav--uber" aria-label="Main navigation">' +
+          items.map(function (item) {
+            var active = tabActive(item, activePath);
             return '<a href="#/' + item.path + '" class="bottom-nav__item' + (active ? ' is-active' : '') + '">' +
               '<span class="bottom-nav__icon">' + item.icon + '</span>' +
-              '<span>' + ui.esc(item.label) + '</span></a>';
+              '<span class="bottom-nav__label">' + ui.esc(item.label) + '</span></a>';
           }).join('') +
         '</nav>' +
       '</div>';
 
-    var toggle = document.getElementById('menu-toggle');
-    if (toggle) toggle.addEventListener('click', function () {
-      document.getElementById('sidebar').classList.toggle('is-open');
-    });
-
-    var userBtn = document.getElementById('user-btn');
-    if (userBtn) userBtn.addEventListener('click', function () {
-      router.go('profile');
-    });
-
-    var signOut = document.getElementById('sign-out');
-    if (signOut) signOut.addEventListener('click', doSignOut);
-    var topbarSignOut = document.getElementById('topbar-sign-out');
-    if (topbarSignOut) topbarSignOut.addEventListener('click', doSignOut);
-
-    var switchRole = document.getElementById('switch-role');
-    if (switchRole) switchRole.addEventListener('click', function () {
-      ui.modal('Switch role',
-        '<p class="muted">Choose which side of KABAZA you want to explore.' +
-        (db.isDemo() ? ' In demo mode this is instant.' : ' In live mode your account role must be changed by an admin.') + '</p>',
-        '<button class="btn btn--ghost" data-action="customer">Customer</button>' +
-        '<button class="btn btn--ghost" data-action="rider">Rider</button>' +
-        '<button class="btn btn--primary" data-action="admin">Admin</button>'
-      ).then(async function (choice) {
-        if (!choice) return;
-        if (db.isDemo()) {
-          session.profile.role = choice;
-          await db.updateProfile(session.profile.id, { role: choice });
-        } else {
-          ui.toast('Ask an admin to change your role', 'error');
-          return;
-        }
-        location.hash = '#/' + (choice === 'admin' ? 'admin' : choice === 'rider' ? 'rider' : 'home');
-        router.resolve();
-        ui.toast('Switched to ' + choice, 'success');
-      });
-    });
+    var avatarBtn = document.getElementById('avatar-btn');
+    if (avatarBtn) avatarBtn.addEventListener('click', function () { router.go('profile'); });
   }
 
   function renderLogin() {
@@ -356,49 +343,61 @@
       renderShell('home');
       await callView('customer', 'home', ctx);
     });
+    router.add('services', async function (ctx) {
+      if (!guard(['customer'])) return;
+      renderShell('services');
+      await callView('customer', 'services', ctx);
+    });
+    router.add('activity', async function (ctx) {
+      if (!guard()) return;
+      renderShell(role() === 'admin' ? 'admin/orders' : 'activity');
+      if (role() === 'admin') { await callView('admin', 'orders', ctx); return; }
+      if (role() === 'rider') { await callView('rider', 'activity', ctx); return; }
+      await callView('customer', 'activity', ctx);
+    });
     router.add('ride', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('ride');
+      renderShell('services');
       await callView('customer', 'ride', ctx);
     });
     router.add('delivery', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('delivery');
+      renderShell('services');
       await callView('customer', 'delivery', ctx);
     });
     router.add('shop', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('shop');
+      renderShell('services');
       await callView('customer', 'shop', ctx);
     });
     router.add('shop/:category', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('shop');
+      renderShell('services');
       await callView('customer', 'shop', ctx);
     });
     router.add('cart', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('shop');
+      renderShell('services');
       await callView('customer', 'cart', ctx);
     });
     router.add('checkout', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('shop');
+      renderShell('services');
       await callView('customer', 'checkout', ctx);
     });
     router.add('prices', async function (ctx) {
       if (!guard(['customer', 'rider', 'admin'])) return;
-      renderShell(role() === 'admin' ? 'admin' : role() === 'rider' ? 'rider' : 'home');
+      renderShell(role() === 'admin' ? 'admin/manage' : role() === 'rider' ? 'rider' : 'services');
       await callView('customer', 'prices', ctx);
     });
     router.add('orders', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('orders');
+      renderShell('activity');
       await callView('customer', 'orders', ctx);
     });
     router.add('orders/:id', async function (ctx) {
       if (!guard(['customer', 'rider', 'admin'])) return;
-      renderShell(role() === 'admin' ? 'admin/orders' : role() === 'rider' ? 'rider' : 'orders');
+      renderShell(role() === 'admin' ? 'admin/orders' : role() === 'rider' ? 'activity' : 'activity');
       if (role() === 'admin') await callView('admin', 'orderDetail', ctx);
       else await callView('customer', 'orderDetail', ctx);
     });
@@ -425,6 +424,11 @@
       if (!guard(['admin'])) return;
       renderShell('admin');
       await callView('admin', 'dashboard', ctx);
+    });
+    router.add('admin/manage', async function (ctx) {
+      if (!guard(['admin'])) return;
+      renderShell('admin/manage');
+      await callView('admin', 'manage', ctx);
     });
     router.add('admin/products', async function (ctx) {
       if (!guard(['admin'])) return;
@@ -538,12 +542,36 @@
     }
   }
 
+  function switchRole() {
+    ui.modal('Switch role',
+      '<p class="muted">Choose which side of KABAZA you want to explore.</p>',
+      '<button class="btn btn--ghost" data-action="customer">Customer</button>' +
+      '<button class="btn btn--ghost" data-action="rider">Rider</button>' +
+      '<button class="btn btn--primary" data-action="admin">Admin</button>'
+    ).then(async function (choice) {
+      if (!choice) return;
+      if (db.isDemo()) {
+        session.profile.role = choice;
+        await db.updateProfile(session.profile.id, { role: choice });
+      } else {
+        ui.toast('Ask an admin to change your role', 'error');
+        return;
+      }
+      location.hash = '#/' + (choice === 'admin' ? 'admin' : choice === 'rider' ? 'rider' : 'home');
+      router.resolve();
+      ui.toast('Switched role', 'success');
+    });
+  }
+
   KBZ.app = {
     boot: boot,
     session: function () { return session; },
     setSession: function (s) { session = s; },
     role: role,
-    renderShell: renderShell
+    renderShell: renderShell,
+    signOut: doSignOut,
+    switchRole: switchRole,
+    isDemo: function () { return db.isDemo(); }
   };
 
   window.addEventListener('DOMContentLoaded', boot);

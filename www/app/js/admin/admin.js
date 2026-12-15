@@ -719,24 +719,29 @@
 
   async function profile(ctx, session) {
     var p = session.profile;
-    main().innerHTML = page('Admin profile', 'Your KABAZA operations account.', '',
-      ui.card('<div class="profile-head">' + ui.avatar(p.full_name, p.avatar_url, 72) +
-        '<div><h2>' + ui.esc(p.full_name) + '</h2><p class="muted">' + ui.esc(p.email || '') + '</p>' +
-        '<span class="pill pill--admin">admin</span></div></div>') +
-      ui.card('<h3>Details</h3><form id="admin-profile-form" class="form-grid">' +
-        ui.field('Full name', 'full_name', { value: p.full_name }) +
-        ui.field('Phone', 'phone', { value: p.phone }) +
-        '<div class="form-actions"><button class="btn btn--primary" type="submit">Save</button></div></form>'));
-    ui.qs('#admin-profile-form').addEventListener('submit', async function (e) {
-      e.preventDefault();
-      var v = ui.formValues(e.target);
-      var updated = await db.updateProfile(p.id, v);
-      KBZ.app.setSession(Object.assign({}, session, { profile: updated }));
-      ui.toast('Saved', 'success');
-    });
+    var demo = KBZ.app && KBZ.app.isDemo && KBZ.app.isDemo();
+    main().innerHTML =
+      '<div class="page uber-page">' +
+        '<h1 class="uber-title">My Profile</h1>' +
+        '<div class="profile-hero">' + ui.avatar(p.full_name, p.avatar_url, 64) +
+          '<div class="profile-hero__meta"><h2>' + ui.esc(p.full_name || 'Admin') + '</h2>' +
+            '<p>' + ui.esc(p.phone || p.email || '') + '</p>' +
+            (demo ? '<div style="margin-top:8px"><span class="demo-chip">DEMO</span></div>' : '') +
+          '</div></div>' +
+        ui.card('<div class="settings-list">' +
+          '<a class="settings-row" href="#/admin/manage"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>Manage</span><span class="settings-row__chev">›</span></a>' +
+          '<a class="settings-row" href="#/admin/settings"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6H9.4L9 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h5.2l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4L18.9 13c.1-.3.1-.7.1-1z"/></svg></span><span>Settings</span><span class="settings-row__chev">›</span></a>' +
+          (demo ? '<button class="settings-row" id="switch-role-btn" type="button"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3l4 4-4 4"/><path d="M20 7H9"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h11"/></svg></span><span>Switch role</span><span class="settings-row__chev">›</span></button>' : '') +
+          '<button class="settings-row settings-row--danger" id="signout-btn" type="button"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span>Sign out</span><span class="settings-row__chev">›</span></button>' +
+        '</div>') +
+      '</div>';
+    var sr = document.getElementById('switch-role-btn');
+    if (sr && KBZ.app && KBZ.app.switchRole) sr.addEventListener('click', KBZ.app.switchRole);
+    var so = document.getElementById('signout-btn');
+    if (so && KBZ.app && KBZ.app.signOut) so.addEventListener('click', KBZ.app.signOut);
   }
 
-  KBZ.admin = {
+  KBZ.admin = { manage: manage,
     dashboard: dashboard, products: products, vendors: vendors, orders: orders,
     orderDetail: orderDetail, riders: riders, users: users, zones: zones,
     ledger: ledger, settings: settings, profile: profile

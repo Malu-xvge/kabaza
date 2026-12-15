@@ -248,6 +248,22 @@
     });
   }
 
+
+  async function activity(ctx, session) {
+    var rider = await db.getRiderByProfile(session.profile.id);
+    var jobs = rider ? await db.listOrders({ riderId: rider.id }) : [];
+    main().innerHTML =
+      '<div class="page uber-page">' +
+        '<h1 class="uber-title">Activity</h1>' +
+        (jobs.length ? jobs.map(function (o) {
+          return '<div class="activity-card"><div class="activity-card__icon">' + (o.kind==='ride'?'🏍':'📦') + '</div>' +
+            '<div class="activity-card__main"><strong>' + ui.esc(o.kind.charAt(0).toUpperCase()+o.kind.slice(1)) + '</strong>' +
+            '<small>' + ui.esc(o.pickup_address || '') + ' → ' + ui.esc(o.dropoff_address || '') + '</small>' +
+            '<small>' + ui.date(o.created_at) + '</small></div>' +
+            '<div class="activity-card__right">' + ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></div></div>';
+        }).join('') : ui.empty('No trips yet', 'Your completed and active jobs will appear here.')) +
+      '</div>';
+  }
   async function earnings(ctx, session) {
     var rider = await db.getRiderForProfile(session.user.id);
     var orders = rider ? await db.listOrders({ riderId: rider.id }) : [];
@@ -276,40 +292,33 @@
   }
 
   async function profile(ctx, session) {
-    var rider = await db.getRiderForProfile(session.user.id);
+    var rider = await db.getRiderByProfile(session.profile.id);
     var p = session.profile;
+    var demo = KBZ.app && KBZ.app.isDemo && KBZ.app.isDemo();
     main().innerHTML =
-      '<div class="page page--profile">' +
-        '<div class="page-head"><a href="#/rider" class="back-link">← Jobs</a><h1>Rider profile</h1></div>' +
-        ui.card('<div class="profile-head">' + ui.avatar(p.full_name, p.avatar_url, 72) +
-          '<div><h2>' + ui.esc(p.full_name) + '</h2><p class="muted">' + ui.esc(p.phone || '') + '</p>' +
-          ui.statusPill(rider && rider.is_approved ? 'online' : 'pending_approval') + '</div></div>') +
-        ui.card('<h3>Vehicle & details</h3>' +
-          '<form id="rider-form" class="form-grid">' +
-            ui.field('Full name', 'full_name', { value: p.full_name, required: true }) +
-            ui.field('Phone', 'phone', { value: p.phone }) +
-            ui.field('Vehicle type', 'vehicle_type', { value: (rider && rider.vehicle_type) || '' }) +
-            ui.field('Plate number', 'plate_number', { value: (rider && rider.plate_number) || '' }) +
-            '<div class="form-actions"><button class="btn btn--primary" type="submit">Save</button></div>' +
-          '</form>') +
-        ui.card('<h3>Account</h3>' +
-          '<p class="muted">Rating: ★ ' + Number((rider && rider.rating) || 5).toFixed(1) +
-            ' · Total earnings: ' + ui.money((rider && rider.total_earnings) || 0) + '</p>' +
-          '<p class="fineprint">Location is shared while you are online so customers can track you.</p>') +
+      '<div class="page uber-page">' +
+        '<h1 class="uber-title">My Profile</h1>' +
+        '<div class="profile-hero">' + ui.avatar(p.full_name, p.avatar_url, 64) +
+          '<div class="profile-hero__meta"><h2>' + ui.esc(p.full_name || 'Rider') + '</h2>' +
+            '<p>' + ui.esc(p.phone || p.email || '') + '</p>' +
+            (demo ? '<div style="margin-top:8px"><span class="demo-chip">DEMO</span></div>' : '') +
+          '</div></div>' +
+        ui.card('<h3>Rider details</h3>' +
+          '<div class="summary-row"><span>Vehicle</span><strong>' + ui.esc((rider&&rider.vehicle_type)||'') + '</strong></div>' +
+          '<div class="summary-row"><span>Plate</span><strong>' + ui.esc((rider&&rider.plate_number)||'') + '</strong></div>' +
+          '<div class="summary-row"><span>Status</span><strong>' + ui.esc((rider&&rider.is_approved)?'Approved':'Pending approval') + '</strong></div>') +
+        ui.card('<div class="settings-list">' +
+          '<a class="settings-row" href="#/activity"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/></svg></span><span>Activity</span><span class="settings-row__chev">›</span></a>' +
+          '<a class="settings-row" href="#/rider/earnings"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v10H3z"/><path d="M12 10v4"/></svg></span><span>Earnings</span><span class="settings-row__chev">›</span></a>' +
+          '<a class="settings-row" href="#/prices"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.7"/></svg></span><span>Fixed prices</span><span class="settings-row__chev">›</span></a>' +
+          (demo ? '<button class="settings-row" id="switch-role-btn"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3l4 4-4 4"/><path d="M20 7H9"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h11"/></svg></span><span>Switch role</span><span class="settings-row__chev">›</span></button>' : '') +
+          '<button class="settings-row settings-row--danger" id="signout-btn"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span>Sign out</span><span class="settings-row__chev">›</span></button>' +
+        '</div>') +
       '</div>';
-
-    document.getElementById('rider-form').addEventListener('submit', async function (e) {
-      e.preventDefault();
-      var v = ui.formValues(e.target);
-      try {
-        var updated = await db.updateProfile(p.id, { full_name: v.full_name, phone: v.phone });
-        KBZ.app.setSession(Object.assign({}, session, { profile: updated }));
-        if (rider) await db.updateRider(rider.id, { vehicle_type: v.vehicle_type, plate_number: v.plate_number });
-        ui.toast('Saved', 'success');
-      } catch (err) {
-        ui.toast(err.message || 'Could not save', 'error');
-      }
-    });
+    var sr = document.getElementById('switch-role-btn');
+    if (sr && KBZ.app && KBZ.app.switchRole) sr.addEventListener('click', KBZ.app.switchRole);
+    var so = document.getElementById('signout-btn');
+    if (so && KBZ.app && KBZ.app.signOut) so.addEventListener('click', KBZ.app.signOut);
   }
 
   KBZ.rider = { jobs: jobs, earnings: earnings, profile: profile, stopLocationWatch: stopLocationWatch };
