@@ -144,7 +144,7 @@
                     '<small style="display:block;opacity:.8;font-weight:400">' + ui.esc(a.email) + '</small>' +
                   '</button>';
                 }).join('') + '</div>' +
-                '<p class="fineprint" style="margin-top:8px">Password for all test accounts: <strong>1234</strong></p>' +
+
               '</div>' : '') +
             '<form id="login-form" class="form-grid" style="grid-template-columns:1fr">' +
               ui.field({ label: 'Email', name: 'email', type: 'text', placeholder: 'admin@kabaza.mw', required: true }) +
