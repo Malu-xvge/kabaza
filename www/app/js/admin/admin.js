@@ -627,27 +627,93 @@
   // ---------------------------------------------------------------- settings
   async function settings(ctx, session) {
     var settings = await db.getSettings();
-    main().innerHTML = page('Settings', 'Operational configuration shown to customers.', '',
-      ui.card('<form id="settings-form" class="form-grid">' +
-        ui.field('Delivery fee (MWK)', 'delivery_fee', { type: 'number', value: settings.delivery_fee }) +
-        ui.field('Free delivery over (MWK)', 'free_delivery_over', { type: 'number', value: settings.free_delivery_over }) +
-        ui.field('Support phone', 'support_phone', { value: settings.support_phone }) +
-        ui.field('Alcohol notice', 'alcohol_notice', { type: 'textarea', value: settings.alcohol_notice }) +
-        ui.field('Pricing note', 'pricing_note', { type: 'textarea', value: settings.pricing_note }) +
-        '<div class="form-actions"><button class="btn btn--primary" type="submit">Save settings</button></div>' +
-      '</form>') +
+    var fixedPrices = await db.listFixedPrices();
+    var cfg = window.KBZ_CONFIG || {};
+    var rideHidden = settings.hide_ride_prices === true || settings.hide_ride_prices === 'true' || cfg.ridePricesEnabled === false;
+    var productHidden = settings.hide_product_prices === true || settings.hide_product_prices === 'true';
+    main().innerHTML = page('Settings & pricing', 'Control fares, fixed route prices, and what customers see.', '',
+      ui.card('<h3>Pricing controls</h3>' +
+        '<p class="muted">Master code switch: <code>ridePricesEnabled</code> in <code>www/app/js/config.js</code> is currently <strong>' + (cfg.ridePricesEnabled === false ? 'OFF' : 'ON') + '</strong>. Set it to <code>false</code> to hide all ride prices everywhere in one line. Admin can still manage prices here.</p>' +
+        '<form id="settings-form" class="form-grid">' +
+          ui.field('Pricing mode', 'pricing_mode', { type: 'select', value: settings.pricing_mode || 'map', options: [{value:'map',label:'Map / distance (per km)'},{value:'fixed',label:'Fixed route price list'}] }) +
+          ui.field('Distance rate (MWK per km)', 'price_per_km', { type: 'number', value: settings.price_per_km || 5000 }) +
+          ui.field('Delivery fee (MWK)', 'delivery_fee', { type: 'number', value: settings.delivery_fee || 700 }) +
+          ui.field('Free delivery over (MWK)', 'free_delivery_over', { type: 'number', value: settings.free_delivery_over || 25000 }) +
+          ui.field('Support / call number', 'support_phone', { value: settings.support_phone || cfg.supportPhone || '' }) +
+          ui.field('Pricing note', 'pricing_note', { type: 'textarea', value: settings.pricing_note || '' }) +
+          ui.field('When prices hidden, message', 'flag_fares', { type: 'textarea', value: settings.flag_fares || 'Call to agree the fare before the ride.' }) +
+          '<label class="check-row"><input type="checkbox" name="hide_ride_prices"' + (rideHidden ? ' checked' : '') + '> Hide ride/delivery prices (customers see call/negotiate + fixed price list link)</label>' +
+          '<label class="check-row"><input type="checkbox" name="hide_product_prices"' + (productHidden ? ' checked' : '') + '> Hide product/shop prices too</label>' +
+          '<div class="form-actions"><button class="btn btn--primary" type="submit">Save pricing settings</button></div>' +
+        '</form>' +
+        '<p class="fineprint">Map uses an offline interactive radius view now. OpenStreetMap tiles can be added later as an optional online map mode.</p>') +
+      ui.card('<div class="section-head" style="margin:0 0 12px"><div><h3>Fixed route prices (Sengabay)</h3><p class="muted">Used in fixed-price mode and shown as reference when prices are hidden.</p></div><button class="btn btn--ghost btn--small" id="add-fixed-route">+ Add route</button></div>' +
+        '<div class="table-wrap"><table class="table"><thead><tr><th>From</th><th>To</th><th>Price (MWK)</th><th>Actions</th></tr></thead><tbody id="fixed-routes-body">' +
+          fixedPrices.map(function (r) { return fixedRouteRow(r); }).join('') +
+        '</tbody></table></div>' +
+        (fixedPrices.length ? '' : '<p class="muted" style="margin-top:10px">No fixed routes yet. Add the Sengabay routes you are using.</p>')) +
       ui.card('<h3>Payment service</h3>' +
-        '<p class="muted">Payment API base: <code>' + ui.esc((window.KBZ_CONFIG || {}).paymentApiBase || 'not configured') + '</code></p>' +
+        '<p class="muted">Payment API base: <code>' + ui.esc(cfg.paymentApiBase || 'not configured') + '</code></p>' +
         '<p class="fineprint">Set PAYCHANGU_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY on the server — never in this app.</p>'));
 
     ui.qs('#settings-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       var v = ui.formValues(e.target);
+      v.hide_ride_prices = !!ui.qs('[name="hide_ride_prices"]', e.target).checked;
+      v.hide_product_prices = !!ui.qs('[name="hide_product_prices"]', e.target).checked;
+      ['delivery_fee','free_delivery_over','price_per_km'].forEach(function (k) { v[k] = Number(v[k] || 0); });
       for (var key in v) {
         if (!Object.prototype.hasOwnProperty.call(v, key)) continue;
-        await db.saveSetting(key, (key === 'delivery_fee' || key === 'free_delivery_over') ? Number(v[key]) : v[key]);
+        await db.saveSetting(key, v[key]);
       }
-      ui.toast('Settings saved', 'success');
+      ui.toast('Pricing settings saved', 'success');
+      settings(ctx, session);
+    });
+
+    ui.qs('#add-fixed-route').addEventListener('click', function () { fixedRouteForm(null, ctx, session); });
+    ui.on(main(), 'click', '[data-edit-route]', async function (e, btn) {
+      var id = btn.getAttribute('data-edit-route');
+      var route = (await db.listFixedPrices()).filter(function (r) { return r.id === id; })[0];
+      if (route) fixedRouteForm(route, ctx, session);
+    });
+    ui.on(main(), 'click', '[data-del-route]', async function (e, btn) {
+      var id = btn.getAttribute('data-del-route');
+      if (!(await ui.confirm('Remove route?', 'This fixed route will be removed from the price list.', 'Remove'))) return;
+      await db.deleteFixedPrice(id);
+      ui.toast('Route removed', 'success');
+      settings(ctx, session);
+    });
+  }
+
+  function fixedRouteRow(r) {
+    return '<tr><td>' + ui.esc(r.from) + '</td><td><strong>' + ui.esc(r.to) + '</strong></td><td>' + ui.money(r.price) + '</td>' +
+      '<td class="actions-cell"><button class="icon-btn" data-edit-route="' + ui.esc(r.id) + '">✎</button>' +
+      '<button class="icon-btn icon-btn--danger" data-del-route="' + ui.esc(r.id) + '">🗑</button></td></tr>';
+  }
+
+  async function fixedRouteForm(route, ctx, session) {
+    var html = ui.field('From', 'from', { value: (route && route.from) || 'PUMA ENERGY SENGABAY', required: true }) +
+      ui.field('To / destination', 'to', { value: route && route.to, required: true, placeholder: 'e.g. MAFCO GATE' }) +
+      ui.field('Price (MWK)', 'price', { type: 'number', value: route ? route.price : '', required: true }) +
+      '<div class="form-grid">' +
+        ui.field('Destination lat (optional)', 'lat', { type: 'number', step: '0.0001', value: route && route.lat != null ? route.lat : '' }) +
+        ui.field('Destination lng (optional)', 'lng', { type: 'number', step: '0.0001', value: route && route.lng != null ? route.lng : '' }) +
+      '</div>';
+    return ui.formModal(route ? 'Edit fixed route' : 'Add fixed route', html,
+      '<button class="btn btn--ghost" data-close>Cancel</button><button class="btn btn--primary" data-action="save">Save route</button>'
+    ).then(async function (result) {
+      if (!result || result.action !== 'save') return;
+      var v = result.values;
+      if (!v.to || !v.price) { ui.toast('Destination and price are required', 'error'); return; }
+      await db.saveFixedPrice(Object.assign({}, route || {}, {
+        from: v.from || 'PUMA ENERGY SENGABAY',
+        to: v.to,
+        price: Number(v.price),
+        lat: v.lat === '' ? null : Number(v.lat),
+        lng: v.lng === '' ? null : Number(v.lng)
+      }));
+      ui.toast('Fixed route saved', 'success');
+      settings(ctx, session);
     });
   }
 

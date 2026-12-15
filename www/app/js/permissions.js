@@ -22,7 +22,6 @@
 
   function requestLocation(options) {
     options = options || {};
-    if (!isNative()) return Promise.resolve({ native: false, skipped: true });
     if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition) {
       return Promise.resolve({ native: true, error: 'unavailable' });
     }
@@ -52,7 +51,8 @@
   }
 
   function ensureLocation() {
-    if (!isNative() || alreadyPrompted()) return Promise.resolve({ skipped: true });
+    if (alreadyPrompted()) return Promise.resolve({ skipped: true });
+    if (!navigator.geolocation) return Promise.resolve({ skipped: true });
     return requestLocation();
   }
 

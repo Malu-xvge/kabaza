@@ -22,6 +22,20 @@
     // Demo role used when Supabase is not configured. Change in the login screen.
     demoRole: 'customer',
 
+    // MASTER PRICING SWITCH.
+    // Set to false during fuel crises to hide every ride/delivery fare in the
+    // customer and rider apps. Users then call or negotiate in person. Admin
+    // screens still show fares so operations can manage the business.
+    ridePricesEnabled: true,
+
+    // Test credentials used on the login screen (password 1234).
+    // Biker is covered by the rider role — no separate biker role is needed.
+    testAccounts: [
+      { role: 'admin', email: 'admin@kabaza.mw', password: '1234', label: 'Admin' },
+      { role: 'rider', email: 'rider@kabaza.mw', password: '1234', label: 'Rider / biker' },
+      { role: 'customer', email: 'customer@kabaza.mw', password: '1234', label: 'Customer' }
+    ],
+
     supportPhone: '+265 123 456 789',
     alcoholMinAge: 18,
     version: '1.0.0'

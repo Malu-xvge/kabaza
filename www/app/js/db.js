@@ -7,9 +7,40 @@
   var KBZ = window.KBZ || (window.KBZ = {});
   var cfg = window.KBZ_CONFIG || {};
   var client = null;
-  var useDemo = !cfg.supabaseUrl || !cfg.supabaseAnonKey;
+  var baseDemo = !cfg.supabaseUrl || !cfg.supabaseAnonKey;
+  var testOverride = null;
+  var TEST_SESSION_KEY = 'kbz_test_session_v1';
   var DEMO_KEY = 'kbz_demo_v3';
   var listeners = {};
+
+  // Universal test accounts are a local demo sandbox: they never touch live
+  // Supabase data or grant real admin rights. Set cfg.testMode to false before
+  // a public release if you do not want these buttons in the login screen.
+  function demoMode() { return baseDemo || Boolean(testOverride); }
+
+  function testAccountFor(email, password, role) {
+    var accounts = (cfg.testAccounts || []);
+    var wanted = String(email || '').trim().toLowerCase();
+    return accounts.filter(function (a) {
+      return String(a.email || '').toLowerCase() === wanted &&
+        String(a.password) === String(password) &&
+        (!role || role === a.role);
+    })[0] || null;
+  }
+
+  function startTestSession(account) {
+    testOverride = {
+      role: account.role,
+      email: account.email,
+      label: account.label || account.role
+    };
+    try { localStorage.setItem(TEST_SESSION_KEY, JSON.stringify(testOverride)); } catch (e) {}
+  }
+
+  function clearTestSession() {
+    testOverride = null;
+    try { localStorage.removeItem(TEST_SESSION_KEY); } catch (e) {}
+  }
 
   // ---------------------------------------------------------------- demo data
   var CATEGORIES = [
@@ -114,8 +145,25 @@
         free_delivery_over: 25000,
         alcohol_notice: 'Alcohol is for customers aged 18 and over. We verify age on delivery.',
         support_phone: '+265 123 456 789',
-        pricing_note: 'Fares are estimates. Final fare is confirmed by your rider.'
+        pricing_note: 'Fares are estimates. Final fare is confirmed by your rider.',
+        // Pricing mode 1: distance / radius algorithm. Mode 2: admin-entered
+        // fixed prices. Hidden prices always link to the fixed price list.
+        pricing_mode: 'map',
+        hide_ride_prices: false,
+        hide_product_prices: false,
+        price_per_km: 5000,
+        flag_fares: 'Call 0999 000 000 to agree the fare before the ride.'
       },
+      fixedPrices: [
+        { id: 'route-mafco', from: 'PUMA ENERGY SENGABAY', to: 'MAFCO GATE', price: 8000, lat: -13.7667, lng: 34.6167 },
+        { id: 'route-lifuwu', from: 'PUMA ENERGY SENGABAY', to: 'LIFUWU MARKET', price: 8000, lat: -13.7550, lng: 34.6220 },
+        { id: 'route-parachute', from: 'PUMA ENERGY SENGABAY', to: 'PARACHUTE BATTALLION (HOME OF AIRBORNE)', price: 3000, lat: -13.7720, lng: 34.6100 },
+        { id: 'route-baobab', from: 'PUMA ENERGY SENGABAY', to: 'MKUNKHULA BAOBAB LODGE', price: 5000, lat: -13.7810, lng: 34.6280 },
+        { id: 'route-lakeside', from: 'PUMA ENERGY SENGABAY', to: 'LAKESIDE HOTEL', price: 3009, lat: -13.7630, lng: 34.6205 },
+        { id: 'route-chigolo', from: 'PUMA ENERGY SENGABAY', to: 'CHIGOLO BVC', price: 20000, lat: -13.7100, lng: 34.5500 },
+        { id: 'route-total', from: 'PUMA ENERGY SENGABAY', to: 'TOTAL ENERGIES SALIMA BOMA SEFVICE STATION', price: 15000, lat: -13.8990, lng: 34.6020 },
+        { id: 'route-maganga', from: 'PUMA ENERGY SENGABAY', to: 'MAGANGA SALIMA', price: 15000, lat: -13.8840, lng: 34.5900 }
+      ],
       orders: [], order_items: [], order_events: [], payments: [],
       ledger_entries: [
         { id: uid('led'), seq: 1, entity_type: 'system', entity_id: '00000000-0000-0000-0000-000000000000', event_type: 'genesis', payload: { note: 'KABAZA provenance ledger initialised' }, prev_hash: '0000000000000000000000000000000000000000000000000000000000000000', hash: '5f2c8a91d4e07b63a9f2014ce6d83b770b21fa4e9c5d8063147b2e9a0d5c1f83', anchored_tx: null, anchored_at: null, actor_id: null, created_at: new Date().toISOString() },
@@ -128,7 +176,19 @@
   function readDemo() {
     try {
       var raw = localStorage.getItem(DEMO_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        var data = JSON.parse(raw);
+        // Lightweight migration for existing demo stores.
+        var defs = demoDefaults();
+        if (!data.settings) data.settings = defs.settings;
+        if (data.settings && data.settings.price_per_km == null) data.settings.price_per_km = defs.settings.price_per_km;
+        if (data.settings && data.settings.pricing_mode == null) data.settings.pricing_mode = defs.settings.pricing_mode;
+        if (data.settings && data.settings.hide_ride_prices == null) data.settings.hide_ride_prices = defs.settings.hide_ride_prices;
+        if (data.settings && data.settings.hide_product_prices == null) data.settings.hide_product_prices = defs.settings.hide_product_prices;
+        if (data.settings && data.settings.flag_fares == null) data.settings.flag_fares = defs.settings.flag_fares;
+        if (!Array.isArray(data.fixedPrices)) data.fixedPrices = defs.fixedPrices;
+        return data;
+      }
     } catch (e) {}
     var data = demoDefaults();
     writeDemo(data);
@@ -178,9 +238,15 @@
 
   // ---------------------------------------------------------------------- init
   async function init() {
-    if (useDemo) {
+    if (!baseDemo) {
+      try {
+        var raw = localStorage.getItem(TEST_SESSION_KEY);
+        if (raw) testOverride = JSON.parse(raw);
+      } catch (e) { testOverride = null; }
+    }
+    if (demoMode()) {
       readDemo();
-      return { demo: true };
+      return { demo: true, testAccount: testOverride };
     }
     var c = needSb();
     c.channel('kbz-global').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, function () {
@@ -193,11 +259,12 @@
     return { demo: false };
   }
 
-  function isDemo() { return useDemo; }
+  function isDemo() { return demoMode(); }
+  function activeTestAccount() { return testOverride; }
 
   // ---------------------------------------------------------------------- auth
   async function getSession() {
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       if (!d.demoEmail) return null;
       var profile = d.profiles.filter(function (p) {
@@ -223,10 +290,13 @@
   }
 
   async function signIn(email, password, role) {
-    if (useDemo) {
+    var test = testAccountFor(email, password, role);
+    if (test && cfg.testMode !== false) startTestSession(test);
+
+    if (demoMode()) {
       var d = readDemo();
-      d.demoEmail = email || 'demo@kabaza.mw';
-      d.demoRole = role || 'customer';
+      d.demoEmail = (test && test.email) || email || 'demo@kabaza.mw';
+      d.demoRole = (test && test.role) || role || 'customer';
       var profile = d.profiles.filter(function (p) {
         return String(p.email || '').toLowerCase() === String(d.demoEmail).toLowerCase();
       })[0];
@@ -242,7 +312,7 @@
           d.riders.push({
             id: uid('rider'), profile_id: profile.id, vehicle_type: 'Bajaj Boxer',
             plate_number: 'KBZ 0000', phone: profile.phone, city: 'Salima',
-            is_online: false, is_approved: true, lat: -13.9626, lng: 33.7741,
+            is_online: false, is_approved: true, lat: -13.7667, lng: 34.6167,
             heading: 0, rating: 5, total_earnings: 0, created_at: new Date().toISOString()
           });
         }
@@ -259,7 +329,7 @@
   }
 
   async function signUp(email, password, meta) {
-    if (useDemo) return signIn(email, password, (meta && meta.role) || 'customer');
+    if (demoMode()) return signIn(email, password, (meta && meta.role) || 'customer');
     var c = needSb();
     var result = await c.auth.signUp({
       email: email, password: password,
@@ -286,10 +356,11 @@
   }
 
   async function signOut() {
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       d.demoEmail = '';
       writeDemo(d);
+      clearTestSession();
       clearLocalAuth();
       return;
     }
@@ -306,6 +377,7 @@
       });
     } finally {
       clearLocalAuth();
+      clearTestSession();
       client = null; // force a clean client on the next boot
     }
   }
@@ -313,7 +385,7 @@
   // Used after server-verified phone OTP registration/login: the backend hands
   // back short-lived Supabase tokens over HTTPS, never a password or OTP code.
   async function setSessionFromTokens(accessToken, refreshToken) {
-    if (useDemo) throw new Error('Phone sign-in is not available in demo mode');
+    if (demoMode()) throw new Error('Phone sign-in is not available in demo mode');
     var result = await needSb().auth.setSession({
       access_token: String(accessToken || ''),
       refresh_token: String(refreshToken || '')
@@ -324,7 +396,7 @@
 
   // ------------------------------------------------------------------ profiles
   async function getProfile(id) {
-    if (useDemo) {
+    if (demoMode()) {
       var p = readDemo().profiles.filter(function (x) { return x.id === id; })[0];
       return p || null;
     }
@@ -332,7 +404,7 @@
   }
 
   async function updateProfile(id, patch) {
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       d.profiles = d.profiles.map(function (p) {
         return p.id === id ? Object.assign({}, p, patch) : p;
@@ -346,7 +418,7 @@
   // Demo-only helper for admin-created users. In live mode profiles are created
   // by the handle_new_user() trigger when a user signs up through Supabase Auth.
   async function createProfile(profile) {
-    if (!useDemo) return null;
+    if (!demoMode()) return null;
     var d = readDemo();
     var row = Object.assign({
       id: uid('usr'), role: 'customer', full_name: 'New user',
@@ -359,14 +431,14 @@
   }
 
   async function listUsers() {
-    if (useDemo) return readDemo().profiles.slice();
+    if (demoMode()) return readDemo().profiles.slice();
     return unwrap(await needSb().from('profiles').select('*').order('created_at', { ascending: false }));
   }
 
   // ------------------------------------------------------------------ catalog
   async function listProducts(filters) {
     filters = filters || {};
-    if (useDemo) {
+    if (demoMode()) {
       var list = readDemo().products.slice();
       if (filters.category) list = list.filter(function (p) { return p.category_id === filters.category; });
       if (filters.categorySlug) {
@@ -390,14 +462,14 @@
   }
 
   async function getProduct(id) {
-    if (useDemo) return readDemo().products.filter(function (p) { return p.id === id; })[0] || null;
+    if (demoMode()) return readDemo().products.filter(function (p) { return p.id === id; })[0] || null;
     return unwrap(await needSb().from('products').select('*').eq('id', id).maybeSingle());
   }
 
   async function saveProduct(product) {
     if (!product.id) product.id = uid('prod');
     product.updated_at = new Date().toISOString();
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       var idx = -1;
       d.products.forEach(function (p, i) { if (p.id === product.id) idx = i; });
@@ -410,7 +482,7 @@
   }
 
   async function deleteProduct(id) {
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       d.products = d.products.filter(function (p) { return p.id !== id; });
       writeDemo(d);
@@ -420,18 +492,18 @@
   }
 
   async function listCategories() {
-    if (useDemo) return readDemo().categories.slice().sort(function (a, b) { return a.sort_order - b.sort_order; });
+    if (demoMode()) return readDemo().categories.slice().sort(function (a, b) { return a.sort_order - b.sort_order; });
     return unwrap(await needSb().from('categories').select('*').order('sort_order'));
   }
 
   async function listVendors() {
-    if (useDemo) return readDemo().vendors.slice();
+    if (demoMode()) return readDemo().vendors.slice();
     return unwrap(await needSb().from('vendors').select('*').order('name'));
   }
 
   async function saveVendor(vendor) {
     if (!vendor.id) vendor.id = uid('vend');
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       var idx = -1;
       d.vendors.forEach(function (v, i) { if (v.id === vendor.id) idx = i; });
@@ -444,7 +516,7 @@
   }
 
   async function deleteVendor(id) {
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       d.vendors = d.vendors.filter(function (v) { return v.id !== id; });
       writeDemo(d);
@@ -454,13 +526,13 @@
   }
 
   async function listZones() {
-    if (useDemo) return readDemo().zones.slice();
+    if (demoMode()) return readDemo().zones.slice();
     return unwrap(await needSb().from('zones').select('*').order('name'));
   }
 
   async function saveZone(zone) {
     if (!zone.id) zone.id = uid('zone');
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       var idx = -1;
       d.zones.forEach(function (z, i) { if (z.id === zone.id) idx = i; });
@@ -473,7 +545,7 @@
   }
 
   async function getSettings() {
-    if (useDemo) return readDemo().settings;
+    if (demoMode()) return readDemo().settings;
     var rows = unwrap(await needSb().from('settings').select('*'));
     var out = {};
     rows.forEach(function (row) { out[row.key] = row.value; });
@@ -481,7 +553,7 @@
   }
 
   async function saveSetting(key, value) {
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       d.settings[key] = value;
       writeDemo(d);
@@ -492,25 +564,67 @@
     }));
   }
 
+  // ------------------------------------------------------------ fixed prices
+  // Stored as a single settings row so live Supabase works with no schema
+  // change (settings.value is jsonb). The admin pricing form writes this list.
+  async function listFixedPrices() {
+    if (demoMode()) {
+      var d = readDemo();
+      if (!Array.isArray(d.fixedPrices)) d.fixedPrices = demoDefaults().fixedPrices;
+      return d.fixedPrices.slice();
+    }
+    var rows = unwrap(await needSb().from('settings').select('value').eq('key', 'fixed_prices'));
+    var value = rows && rows[0] ? rows[0].value : null;
+    return Array.isArray(value ? value.prices : null) ? value.prices : [];
+  }
+
+  async function saveFixedPrice(route) {
+    if (!route.id) route.id = uid('route');
+    var list = await listFixedPrices();
+    var idx = -1;
+    list.forEach(function (r, i) { if (r.id === route.id) idx = i; });
+    if (idx > -1) list[idx] = Object.assign({}, list[idx], route);
+    else list.push(route);
+    if (demoMode()) {
+      var d = readDemo();
+      d.fixedPrices = list;
+      writeDemo(d);
+    } else {
+      await saveSetting('fixed_prices', { prices: list });
+    }
+    return route;
+  }
+
+  async function deleteFixedPrice(id) {
+    var list = (await listFixedPrices()).filter(function (r) { return r.id !== id; });
+    if (demoMode()) {
+      var d = readDemo();
+      d.fixedPrices = list;
+      writeDemo(d);
+    } else {
+      await saveSetting('fixed_prices', { prices: list });
+    }
+  }
+
   // -------------------------------------------------------------------- riders
   async function listRiders() {
-    if (useDemo) return readDemo().riders.slice();
+    if (demoMode()) return readDemo().riders.slice();
     return unwrap(await needSb().from('riders').select('*').order('created_at', { ascending: false }));
   }
 
   async function getRider(id) {
-    if (useDemo) return readDemo().riders.filter(function (r) { return r.id === id; })[0] || null;
+    if (demoMode()) return readDemo().riders.filter(function (r) { return r.id === id; })[0] || null;
     return unwrap(await needSb().from('riders').select('*').eq('id', id).maybeSingle());
   }
 
   async function getRiderForProfile(profileId) {
-    if (useDemo) return readDemo().riders.filter(function (r) { return r.profile_id === profileId; })[0] || null;
+    if (demoMode()) return readDemo().riders.filter(function (r) { return r.profile_id === profileId; })[0] || null;
     return unwrap(await needSb().from('riders').select('*').eq('profile_id', profileId).maybeSingle());
   }
 
   async function saveRider(rider) {
     if (!rider.id) rider.id = uid('rider');
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       var idx = -1;
       d.riders.forEach(function (r, i) { if (r.id === rider.id) idx = i; });
@@ -523,7 +637,7 @@
   }
 
   async function updateRider(id, patch) {
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       d.riders = d.riders.map(function (r) {
         return r.id === id ? Object.assign({}, r, patch) : r;
@@ -540,7 +654,7 @@
     order.created_at = new Date().toISOString();
     order.updated_at = order.created_at;
     order.status = order.status || 'pending';
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       d.orders.unshift(order);
       (order.items || []).forEach(function (item) {
@@ -567,13 +681,13 @@
   }
 
   async function getOrder(id) {
-    if (useDemo) return readDemo().orders.filter(function (o) { return o.id === id; })[0] || null;
+    if (demoMode()) return readDemo().orders.filter(function (o) { return o.id === id; })[0] || null;
     return unwrap(await needSb().from('orders').select('*').eq('id', id).maybeSingle());
   }
 
   async function listOrders(filters) {
     filters = filters || {};
-    if (useDemo) {
+    if (demoMode()) {
       var list = readDemo().orders.slice();
       if (filters.customerId) list = list.filter(function (o) { return o.customer_id === filters.customerId; });
       if (filters.riderId) list = list.filter(function (o) { return o.rider_id === filters.riderId; });
@@ -591,7 +705,7 @@
 
   async function updateOrder(id, patch) {
     patch.updated_at = new Date().toISOString();
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       d.orders = d.orders.map(function (o) {
         return o.id === id ? Object.assign({}, o, patch) : o;
@@ -603,7 +717,7 @@
   }
 
   async function listOrderItems(orderId) {
-    if (useDemo) return readDemo().order_items.filter(function (i) { return i.order_id === orderId; });
+    if (demoMode()) return readDemo().order_items.filter(function (i) { return i.order_id === orderId; });
     return unwrap(await needSb().from('order_items').select('*').eq('order_id', orderId));
   }
 
@@ -614,7 +728,7 @@
       note: event.note || '', lat: event.lat || null, lng: event.lng || null,
       created_at: new Date().toISOString()
     };
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       d.order_events.push(row);
       writeDemo(d);
@@ -624,7 +738,7 @@
   }
 
   async function listOrderEvents(orderId) {
-    if (useDemo) {
+    if (demoMode()) {
       return readDemo().order_events.filter(function (e) { return e.order_id === orderId; })
         .sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
     }
@@ -635,7 +749,7 @@
   // ------------------------------------------------------------------ payments
   async function listPayments(filters) {
     filters = filters || {};
-    if (useDemo) {
+    if (demoMode()) {
       var list = readDemo().payments.slice();
       if (filters.orderId) list = list.filter(function (p) { return p.order_id === filters.orderId; });
       return list;
@@ -648,7 +762,7 @@
   async function savePayment(payment) {
     if (!payment.id) payment.id = uid('pay');
     payment.created_at = payment.created_at || new Date().toISOString();
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       var idx = -1;
       d.payments.forEach(function (p, i) { if (p.tx_ref === payment.tx_ref) idx = i; });
@@ -663,7 +777,7 @@
   // --------------------------------------------------------- provenance ledger
   async function listLedger(filters) {
     filters = filters || {};
-    if (useDemo) {
+    if (demoMode()) {
       var list = readDemo().ledger_entries.slice();
       if (filters.entityId) list = list.filter(function (e) { return e.entity_id === filters.entityId; });
       if (filters.entityType) list = list.filter(function (e) { return e.entity_type === filters.entityType; });
@@ -693,7 +807,7 @@
   }
 
   async function appendLedger(entry) {
-    if (useDemo) {
+    if (demoMode()) {
       var d = readDemo();
       var last = d.ledger_entries[d.ledger_entries.length - 1];
       var prev = last ? last.hash : '0'.repeat(64);
@@ -763,7 +877,7 @@
   }
 
   KBZ.db = {
-    init: init, isDemo: isDemo, uid: uid,
+    init: init, isDemo: isDemo, activeTestAccount: activeTestAccount, uid: uid,
     getSession: getSession, signIn: signIn, signUp: signUp, signOut: signOut,
     setSessionFromTokens: setSessionFromTokens,
     getProfile: getProfile, updateProfile: updateProfile, createProfile: createProfile, listUsers: listUsers,
@@ -772,6 +886,7 @@
     listVendors: listVendors, saveVendor: saveVendor, deleteVendor: deleteVendor,
     listZones: listZones, saveZone: saveZone,
     getSettings: getSettings, saveSetting: saveSetting,
+    listFixedPrices: listFixedPrices, saveFixedPrice: saveFixedPrice, deleteFixedPrice: deleteFixedPrice,
     listRiders: listRiders, getRider: getRider, getRiderForProfile: getRiderForProfile,
     saveRider: saveRider, updateRider: updateRider,
     createOrder: createOrder, getOrder: getOrder, listOrders: listOrders, updateOrder: updateOrder,

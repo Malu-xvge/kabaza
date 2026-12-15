@@ -83,9 +83,13 @@
       '<div class="page page--rider">' +
         '<div class="rider-top">' +
           '<div><p class="eyebrow">Rider console</p><h1>' + (rider.is_online ? 'You are online 🟢' : 'Go online to work') + '</h1>' +
-          '<p class="muted">' + ui.esc(rider.vehicle_type || 'Boda') + ' · ' + ui.esc(rider.plate_number || '') + '</p></div>' +
-          '<button class="toggle ' + (rider.is_online ? 'is-on' : '') + '" id="online-toggle">' +
-            '<span class="toggle__knob"></span><span>' + (rider.is_online ? 'Online' : 'Offline') + '</span></button>' +
+          '<p class="muted">' + ui.esc(rider.vehicle_type || 'Boda') + ' · ' + ui.esc(rider.plate_number || '') + '</p>' +
+          '<p class="muted small" id="rider-location-status">' + (rider.lat ? ('Last location: ' + Number(rider.lat).toFixed(4) + ', ' + Number(rider.lng).toFixed(4)) : 'Location not shared yet.') + '</p></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
+            '<button class="btn btn--ghost btn--small" id="share-location">📍 Share location</button>' +
+            '<button class="toggle ' + (rider.is_online ? 'is-on' : '') + '" id="online-toggle">' +
+              '<span class="toggle__knob"></span><span>' + (rider.is_online ? 'Online' : 'Offline') + '</span></button>' +
+          '</div>' +
         '</div>' +
 
         (active ? activeJobCard(active) : '') +
@@ -111,8 +115,24 @@
           }).join('') + '</div>' : '') +
       '</div>';
 
+    var shareBtn = document.getElementById('share-location');
+    if (shareBtn) shareBtn.addEventListener('click', async function () {
+      shareBtn.disabled = true; shareBtn.textContent = 'Reading location…';
+      if (!navigator.geolocation) { ui.toast('Location not available on this device', 'error'); shareBtn.disabled=false; shareBtn.textContent='📍 Share location'; return; }
+      navigator.geolocation.getCurrentPosition(async function (pos) {
+        try {
+          await db.updateRider(rider.id, { lat: pos.coords.latitude, lng: pos.coords.longitude, heading: pos.coords.heading || 0, is_online: rider.is_online });
+          var st = document.getElementById('rider-location-status');
+          if (st) st.textContent = 'Location shared: ' + pos.coords.latitude.toFixed(4) + ', ' + pos.coords.longitude.toFixed(4);
+          ui.toast('Location shared', 'success');
+        } catch (e) { ui.toast('Could not save location', 'error'); }
+        shareBtn.disabled=false; shareBtn.textContent='📍 Share location';
+      }, function () { ui.toast('Allow location permission to share your location', 'error'); shareBtn.disabled=false; shareBtn.textContent='📍 Share location'; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 });
+    });
+
     var toggle = document.getElementById('online-toggle');
     if (toggle) toggle.addEventListener('click', async function () {
+      if (!rider.is_online && window.KBZ && KBZ.permissions) { try { await KBZ.permissions.requestLocation({ highAccuracy: true }); } catch (e) {} }
       await db.updateRider(rider.id, { is_online: !rider.is_online });
       ui.toast(!rider.is_online ? 'You are online' : 'You are offline', 'success');
       jobs(ctx, session);

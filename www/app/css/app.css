@@ -501,3 +501,20 @@ textarea.input { resize: vertical; }
 .topbar__logout { color: var(--ink-soft); margin-left: 6px; }
 .topbar__logout:hover { color: var(--red); border-color: var(--red); }
 .login-forgot { display: block; text-align: right; margin-top: 8px; font-size: .76rem; }
+
+/* ---- pricing map / fixed prices / test accounts ---- */
+.test-account-grid { display:flex; gap:8px; flex-wrap:wrap; }
+.price-mode { display:grid; gap:8px; margin: 10px 0 6px; }
+.radio-row { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:#fafcff; cursor:pointer; }
+.radio-row input { margin-top:4px; accent-color: var(--green-700); }
+.radio-row span { display:flex; flex-direction:column; gap:2px; }
+.radio-row small { color: var(--ink-soft); font-size:.74rem; }
+.map-card { margin: 10px 0; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#eef7ff; }
+.price-map { display:block; width:100%; height:auto; }
+.location-tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+.price-hidden { margin: 14px 0; }
+.price-hidden p { margin: 6px 0 10px; }
+.price-hidden__actions { display:flex; gap:8px; flex-wrap:wrap; }
+.fare-card--hidden { background: #6a7d91; }
+.fare-card--hidden strong { color: #fff; font-size: 1.1rem; }
+.table-wrap { overflow-x:auto; }

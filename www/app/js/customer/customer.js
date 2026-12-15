@@ -6,8 +6,10 @@
   var ui = KBZ.ui;
   var db = KBZ.db;
   var router = KBZ.router;
+  var pricing = KBZ.pricing;
   var CART_KEY = 'kbz_cart';
   var AGE_KEY = 'kbz_age_verified';
+  var LOCATION_KEY = 'kbz_last_location';
 
   function main() { return document.getElementById('main'); }
 
@@ -106,7 +108,9 @@
     ui.toast(product.name + ' added to cart', 'success');
   }
 
-  function productCard(p) {
+  function productCard(p, opts) {
+    opts = opts || {};
+    var showPrice = opts.showPrice !== false;
     return '<article class="product-card">' +
       '<div class="product-card__img">' +
         (p.image_url ? '<img src="' + ui.esc(p.image_url) + '" alt="">' :
@@ -123,7 +127,7 @@
         '<h4>' + ui.esc(p.name) + '</h4>' +
         '<div class="product-card__meta">' + ui.sourceBadge(p) + '</div>' +
         '<div class="product-card__foot">' +
-          '<strong>' + ui.money(p.price) + '</strong>' +
+          '<strong>' + (showPrice ? ui.money(p.price) : 'Call / negotiate') + '</strong>' +
           '<button class="btn btn--small btn--primary" data-add="' + ui.esc(p.id) + '">Add +</button>' +
         '</div>' +
       '</div>' +
@@ -139,8 +143,29 @@
         '<div><span class="dot dot--green"></span>' + ui.esc(order.pickup_address || 'Pickup') + '</div>' +
         '<div><span class="dot dot--lime"></span>' + ui.esc(order.dropoff_address || 'Destination') + '</div>' +
       '</div>' +
-      '<div class="active-order__foot"><span>Tap to track live</span><span>→</span></div>' +
+      '<div class="active-order__foot"><span>Tap to track live</span><span>?</span></div>' +
     '</div>';
+  }
+
+  function readSavedLocation() {
+    try { var v = JSON.parse(localStorage.getItem(LOCATION_KEY) || 'null'); return v && typeof v.lat === 'number' ? v : null; } catch (e) { return null; }
+  }
+  function saveLocation(pos) { try { localStorage.setItem(LOCATION_KEY, JSON.stringify(pos)); } catch (e) {} }
+  async function captureLocation(statusId) {
+    var el = statusId ? document.getElementById(statusId) : null;
+    if (el) el.textContent = 'Reading your location?';
+    if (!navigator.geolocation) { if (el) el.textContent = 'Location is not available on this device.'; return null; }
+    return new Promise(function (resolve) {
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var out = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+        saveLocation(out);
+        if (el) el.textContent = 'Location ready (' + out.lat.toFixed(4) + ', ' + out.lng.toFixed(4) + ').';
+        resolve(out);
+      }, function () {
+        if (el) el.textContent = 'Location permission needed. Turn on location and try again.';
+        resolve(null);
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
+    });
   }
 
   // ------------------------------------------------------------------- home
@@ -152,6 +177,8 @@
     var zones = await db.listZones();
     var settings = await db.getSettings();
     var name = (session.profile.full_name || 'there').split(' ')[0];
+    var showRidePrices = pricing.ridePricesVisible(settings);
+    var showProductPrices = pricing.productPricesVisible(settings);
 
     main().innerHTML =
       '<div class="page page--home">' +
@@ -161,6 +188,7 @@
           '<div class="greeting__city">📍 ' + ui.esc(session.profile.city || 'Salima') + '</div>' +
         '</div>' +
 
+        (!showRidePrices ? pricing.hiddenFareHtml(settings, 'ride') : '') +
         (active ? activeOrderCard(active) : '') +
 
         '<div class="service-grid">' +
@@ -180,6 +208,7 @@
 
         ui.section('Popular right now', 'Handpicked from Kabaza and partner shops',
           '<a class="link-arrow" href="#/shop">See all →</a>') +
+        (!showProductPrices ? '<p class="fineprint"><a href="#/prices">View fixed price list</a> · product prices are hidden right now.</p>' : '') +
         '<div class="product-row" id="popular-products">' + ui.loading('Loading products…') + '</div>' +
 
         '<div class="info-strip">' +
@@ -191,12 +220,12 @@
         (settings.alcohol_notice && (settings.alcohol_notice.message || settings.alcohol_notice.title)
           ? '<p class="fineprint home-notice">' + ui.esc(settings.alcohol_notice.message || settings.alcohol_notice.title) + '</p>' : '') +
         '<p class="fineprint">' + ui.esc((settings.pricing_note || 'Fares are estimates. Final fare is confirmed by your rider.') +
-          (zones.length ? ' · ' + zones.length + ' zones available' : '')) + '</p>' +
+          (zones.length ? ' · ' + zones.length + ' zones available' : '')) + ' <a href="#/prices">Fixed price list</a></p>' +
       '</div>';
 
     var products = await db.listProducts({ activeOnly: true });
     var el = document.getElementById('popular-products');
-    if (el) el.innerHTML = products.slice(0, 4).map(productCard).join('') || ui.empty('No products yet', 'Admin has not stocked the catalog.');
+    if (el) el.innerHTML = products.slice(0, 4).map(function (p) { return productCard(p, { showPrice: showProductPrices }); }).join('') || ui.empty('No products yet', 'Admin has not stocked the catalog.');
     wireProducts();
   }
 
@@ -208,8 +237,42 @@
   }
 
   // ----------------------------------------------- ride & delivery ordering
-  function orderForm(kind, zones) {
+  function priceMapSVG(origin, dest, km) {
+    var size = 320;
+    var cx = 70, cy = 170;
+    var scale = 7.2;
+    var r = Math.max(20, Math.min(130, Number(km || 1) * scale));
+    var dx = cx + r;
+    var dy = cy - Math.min(90, r * 0.45);
+    var rings = [1,2,3,4].map(function (n) {
+      var rr = Math.max(18, n * scale);
+      return '<circle cx="'+cx+'" cy="'+cy+'" r="'+rr+'" fill="none" stroke="#9fd3ff" stroke-width="1" stroke-dasharray="4 4"/>' +
+        '<text x="'+(cx+rr+3)+'" y="'+(cy-3)+'" font-size="9" fill="#5a7089">'+n+'km</text>';
+    }).join('');
+    return '<svg viewBox="0 0 '+size+' 220" class="price-map" role="img" aria-label="Distance map">' +
+      '<defs><linearGradient id="mapg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#eaf6ff"/><stop offset="100%" stop-color="#d7ecfb"/></linearGradient></defs>' +
+      '<rect x="0" y="0" width="'+size+'" height="220" rx="16" fill="url(#mapg)"/>' +
+      '<path d="M0 150 C50 130 90 170 150 145 C210 120 260 140 320 125 L320 220 L0 220 Z" fill="#c9e7d7" opacity=".7"/>' +
+      '<path d="M20 70 L120 60 L190 90 L290 70" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M20 70 L120 60 L190 90 L290 70" fill="none" stroke="#b7d6ea" stroke-width="3" stroke-linecap="round"/>' +
+      rings +
+      '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="rgba(76,201,240,.10)" stroke="#4cc9f0" stroke-width="2"/>' +
+      '<line x1="'+cx+'" y1="'+cy+'" x2="'+dx+'" y2="'+dy+'" stroke="#0b3a72" stroke-width="2.5"/>' +
+      '<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#0b3a72"/><circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#4cc9f0"/>' +
+      '<circle cx="'+dx+'" cy="'+dy+'" r="7" fill="#f5b642"/><circle cx="'+dx+'" cy="'+dy+'" r="3" fill="#fff"/>' +
+      '<text x="'+(cx+10)+'" y="'+(cy+18)+'" font-size="10" fill="#082247">'+ui.esc(origin||'Pickup')+'</text>' +
+      '<text x="'+Math.min(250,dx-10)+'" y="'+Math.max(14,dy-10)+'" font-size="10" fill="#082247">'+ui.esc(dest||'Dropoff')+'</text>' +
+      '</svg>';
+  }
+
+  function orderForm(kind, zones, settings, fixedPrices) {
     var isRide = kind === 'ride';
+    var sset = pricing.normalizeSettings(settings);
+    var showPrice = pricing.ridePricesVisible(settings);
+    var mode = sset.pricing_mode || 'map';
+    var fixedOptions = '<option value="">Select fixed route (optional)</option>' +
+      fixedPrices.map(function (r) { return '<option value="' + ui.esc(r.id) + '">' + ui.esc(pricing.routeLabel(r)) + ' — ' + ui.money(r.price) + '</option>'; }).join('');
+    var zoneOptions = zones.map(function (z) { return { value: z.id, label: z.name }; });
     return '<div class="page page--book">' +
       '<div class="page-head"><a href="#/home" class="back-link">← Back</a>' +
         '<h1>' + (isRide ? 'Book a ride' : 'Send a delivery') + '</h1>' +
@@ -219,109 +282,143 @@
           '<div class="route-inputs">' +
             '<div class="route-line"><span class="dot dot--green"></span><div class="route-inputs__line"></div><span class="dot dot--lime"></span></div>' +
             '<div class="route-inputs__fields">' +
-              ui.field('Pickup location', 'pickup_address', { placeholder: 'e.g. Town Centre, Salima', required: true }) +
-              ui.field('Destination', 'dropoff_address', { placeholder: 'e.g. Senga Bay', required: true }) +
+              ui.field('Pickup location', 'pickup_address', { placeholder: 'e.g. PUMA ENERGY SENGABAY', required: true, value: 'PUMA ENERGY SENGABAY' }) +
+              ui.field('Destination', 'dropoff_address', { placeholder: 'e.g. MAFCO GATE', required: true }) +
             '</div>' +
           '</div>' +
-          ui.field('Your phone number', 'phone', { placeholder: '+265 999 000 000', required: true }) +
-          (!isRide ?
-            ui.field('What are you sending?', 'notes', { type: 'textarea', placeholder: 'e.g. Documents, parcel, medicine' }) +
-            ui.field('Parcel size', 'parcel_size', { type: 'select', options: ['Small', 'Medium', 'Large'] }) : '') +
-          '<div class="zone-row">' +
-            ui.field('Pickup zone', 'pickup_zone', { type: 'select', options: zones.map(function (z) { return { value: z.id, label: z.name }; }) }) +
-            ui.field('Destination zone', 'dropoff_zone', { type: 'select', options: zones.map(function (z) { return { value: z.id, label: z.name }; }) }) +
+          ui.field('Your phone number', 'phone', { placeholder: '+265 999 000 000', required: true, value: (KBZ.app.session() && KBZ.app.session().profile && KBZ.app.session().profile.phone) || '' }) +
+          (!isRide ? ui.field('What are you sending?', 'notes', { type: 'textarea', placeholder: 'e.g. Documents, parcel, medicine' }) + ui.field('Parcel size', 'parcel_size', { type: 'select', options: ['Small', 'Medium', 'Large'] }) : '') +
+          '<div class="price-mode">' +
+            '<label class="radio-row"><input type="radio" name="fare_mode" value="map"' + (mode !== 'fixed' ? ' checked' : '') + '><span><strong>Map / distance</strong><small>Interactive radius pricing (offline map)</small></span></label>' +
+            '<label class="radio-row"><input type="radio" name="fare_mode" value="fixed"' + (mode === 'fixed' ? ' checked' : '') + '><span><strong>Fixed route price</strong><small>Use admin-entered Sengabay routes</small></span></label>' +
           '</div>' +
-          ui.field('Estimated distance (km)', 'distance_km', { type: 'number', step: '0.5', min: '0.5', value: '3' })
+          '<div id="map-pricing-block">' +
+            '<div class="zone-row">' + ui.field('Pickup zone', 'pickup_zone', { type: 'select', options: zoneOptions }) + ui.field('Destination zone', 'dropoff_zone', { type: 'select', options: zoneOptions }) + '</div>' +
+            '<label class="field"><span>Distance (km): <strong id="distance-km-label">3.0</strong></span><input class="input" type="range" name="distance_km" id="distance-km" min="0.5" max="30" step="0.5" value="3"></label>' +
+            '<div class="map-card" id="map-card">' + priceMapSVG('Pickup', 'Dropoff', 3) + '</div>' +
+            '<p class="fineprint">Drag the distance slider to see the radius covered on the map. ' + (showPrice ? ('Rate: ' + ui.money(sset.price_per_km) + ' per km.') : '') + ' Future option: OpenStreetMap tiles can be added when internet map mode is enabled.</p>' +
+          '</div>' +
+          '<div id="fixed-pricing-block" style="display:none">' +
+            '<label class="field"><span>Fixed Sengabay route</span><select class="input" name="fixed_route" id="fixed-route">' + fixedOptions + '</select></label>' +
+            '<p class="fineprint"><a class="link-arrow" href="#/prices">View full fixed price list →</a></p>' +
+          '</div>' +
+          '<div class="location-tools"><button type="button" class="btn btn--ghost btn--small" id="use-location">Use my location</button><small id="location-status" class="muted">' + (readSavedLocation() ? 'Saved location available.' : 'Allow location to capture pickup coordinates.') + '</small></div>'
         ) +
-        '<div class="fare-card" id="fare-card">' +
-          '<div><span>Estimated fare</span><strong id="fare-value">MK 1,700</strong></div>' +
-          '<small class="muted">Final fare is confirmed by your rider.</small>' +
-        '</div>' +
-        '<button class="btn btn--primary btn--block btn--large" type="submit">' +
-          (isRide ? 'Request ride' : 'Request delivery') + '</button>' +
-        '<p class="fineprint">You can pay the rider in cash or with mobile money after the ' +
-          (isRide ? 'ride' : 'delivery') + ' is confirmed.</p>' +
-      '</form>' +
-    '</div>';
+        (showPrice ?
+          '<div class="fare-card" id="fare-card"><div><span id="fare-label">Estimated fare</span><strong id="fare-value">MK 0</strong></div><small class="muted" id="fare-note">' + ui.esc(sset.pricing_note || 'Final fare is confirmed by your rider.') + '</small></div>' :
+          pricing.hiddenFareHtml(settings, 'ride') + '<div class="fare-card fare-card--hidden" id="fare-card"><div><span>Fare</span><strong id="fare-value">Call / negotiate</strong></div><small class="muted" id="fare-note">Fixed list is available if you need a reference price.</small></div>') +
+        '<button class="btn btn--primary btn--block btn--large" type="submit">' + (isRide ? 'Request ride' : 'Request delivery') + '</button>' +
+        '<p class="fineprint">You can pay the rider in cash or with mobile money after the ' + (isRide ? 'ride' : 'delivery') + ' is confirmed. <a href="#/prices">Fixed price list</a></p>' +
+      '</form></div>';
   }
 
-  function fareFor(zones, fromId, toId, distance) {
-    var from = zones.filter(function (z) { return z.id === fromId; })[0];
+  function fareFor(zones, fromId, toId, distance, settings) {
+    var km = Math.max(0.5, Number(distance) || 1);
+    var sset = pricing.normalizeSettings(settings);
     var to = zones.filter(function (z) { return z.id === toId; })[0];
-    var base = from ? Number(from.base_fare) : 800;
-    var perKm = to ? Number(to.per_km) : 300;
-    return Math.round(base + perKm * Math.max(0.5, Number(distance) || 1));
+    var perKm = (to && Number(to.per_km)) || sset.price_per_km || 5000;
+    return Math.round(perKm * km);
   }
 
-  async function wireBooking(kind, zones, session) {
+  async function wireBooking(kind, zones, session, settings, fixedPrices) {
     var form = document.getElementById('book-form');
     if (!form) return;
-    var values = ui.formValues(form);
+    var currentLocation = readSavedLocation();
+    var showPrice = pricing.ridePricesVisible(settings);
+
+    function selectedRoute() {
+      var id = (ui.qs('#fixed-route', form) || {}).value;
+      return fixedPrices.filter(function (r) { return r.id === id; })[0] || null;
+    }
 
     function updateFare() {
       var v = ui.formValues(form);
-      var fare = fareFor(zones, v.pickup_zone, v.dropoff_zone, v.distance_km);
+      var mode = v.fare_mode || 'map';
+      var mapBlock = document.getElementById('map-pricing-block');
+      var fixedBlock = document.getElementById('fixed-pricing-block');
+      if (mapBlock) mapBlock.style.display = mode === 'fixed' ? 'none' : '';
+      if (fixedBlock) fixedBlock.style.display = mode === 'fixed' ? '' : 'none';
+      var km = Math.max(0.5, Number(v.distance_km) || 1);
+      var kmLabel = document.getElementById('distance-km-label');
+      if (kmLabel) kmLabel.textContent = km.toFixed(1);
+      var route = selectedRoute();
+      var fare = mode === 'fixed' && route ? pricing.fixedRouteFare(route) : fareFor(zones, v.pickup_zone, v.dropoff_zone, km, settings);
+      var label = mode === 'fixed' && route ? pricing.routeLabel(route) : ('Distance ' + km.toFixed(1) + ' km');
       var el = document.getElementById('fare-value');
-      if (el) el.textContent = ui.money(fare);
+      if (el) el.textContent = showPrice ? ui.money(fare) : 'Call / negotiate';
+      var fareLabel = document.getElementById('fare-label');
+      if (fareLabel) fareLabel.textContent = mode === 'fixed' && route ? 'Fixed route fare' : 'Estimated fare';
+      var note = document.getElementById('fare-note');
+      if (note && showPrice) note.textContent = mode === 'fixed' && route ? label : (label + ' · ' + ui.money((zones.filter(function(z){return z.id===v.dropoff_zone;})[0]||{}).per_km || pricing.normalizeSettings(settings).price_per_km) + '/km');
+      var map = document.getElementById('map-card');
+      if (map) map.innerHTML = priceMapSVG(v.pickup_address || 'Pickup', (mode === 'fixed' && route ? route.to : v.dropoff_address) || 'Dropoff', km);
+      return { fare: fare, km: km, route: route, mode: mode };
     }
 
     form.addEventListener('input', updateFare);
-    form.addEventListener('change', updateFare);
+    form.addEventListener('change', function (e) {
+      if (e.target && e.target.name === 'fixed_route') {
+        var route = selectedRoute();
+        if (route) {
+          var pickup = form.querySelector('[name="pickup_address"]');
+          var dropoff = form.querySelector('[name="dropoff_address"]');
+          if (pickup) pickup.value = route.from;
+          if (dropoff) dropoff.value = route.to;
+        }
+      }
+      updateFare();
+    });
+    var useLocationBtn = document.getElementById('use-location');
+    if (useLocationBtn) useLocationBtn.addEventListener('click', async function () { currentLocation = await captureLocation('location-status'); updateFare(); });
     updateFare();
 
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var v = ui.formValues(form);
       var btn = form.querySelector('button[type="submit"]');
-      btn.disabled = true;
-      btn.textContent = 'Finding a rider…';
+      btn.disabled = true; btn.textContent = 'Finding a rider…';
       try {
-        var fare = fareFor(zones, v.pickup_zone, v.dropoff_zone, v.distance_km);
+        var calc = updateFare();
         var from = zones.filter(function (z) { return z.id === v.pickup_zone; })[0] || {};
         var to = zones.filter(function (z) { return z.id === v.dropoff_zone; })[0] || {};
+        var fare = calc.fare;
         var order = await db.createOrder({
-          customer_id: session.user.id,
-          kind: kind,
-          status: 'pending',
-          pickup_address: v.pickup_address,
-          dropoff_address: v.dropoff_address,
-          pickup_lat: from.center_lat || null,
-          pickup_lng: from.center_lng || null,
-          dropoff_lat: to.center_lat || null,
-          dropoff_lng: to.center_lng || null,
-          distance_km: Number(v.distance_km) || 1,
-          subtotal: fare,
-          delivery_fee: 0,
-          total: fare,
-          payment_method: 'cash',
-          payment_status: 'unpaid',
-          notes: [v.phone && ('Phone: ' + v.phone), v.parcel_size && ('Size: ' + v.parcel_size), v.notes].filter(Boolean).join(' · ')
+          customer_id: session.user.id, kind: kind, status: 'pending',
+          pickup_address: v.pickup_address, dropoff_address: v.dropoff_address,
+          pickup_lat: (currentLocation && currentLocation.lat) || from.center_lat || null,
+          pickup_lng: (currentLocation && currentLocation.lng) || from.center_lng || null,
+          dropoff_lat: (calc.route && calc.route.lat) || to.center_lat || null,
+          dropoff_lng: (calc.route && calc.route.lng) || to.center_lng || null,
+          distance_km: Number(calc.km) || 1, subtotal: fare, delivery_fee: 0, total: fare,
+          payment_method: 'cash', payment_status: 'unpaid',
+          notes: [v.phone && ('Phone: ' + v.phone), v.parcel_size && ('Size: ' + v.parcel_size), v.notes, calc.route ? ('Fixed route: ' + pricing.routeLabel(calc.route)) : ('Distance pricing: ' + calc.km.toFixed(1) + ' km'), !showPrice ? 'PRICE HIDDEN: negotiate/call before trip' : ''].filter(Boolean).join(' · ')
         });
-        await db.appendLedger({
-          entity_type: 'order', entity_id: order.id, event_type: 'order_placed',
-          payload: { kind: kind, total: fare, pickup: v.pickup_address },
-          actor_id: session.user.id
-        });
+        await db.appendLedger({ entity_type: 'order', entity_id: order.id, event_type: 'order_placed', payload: { kind: kind, total: fare, pickup: v.pickup_address, pricing_mode: calc.mode, fixed_route: calc.route ? calc.route.id : null }, actor_id: session.user.id });
         ui.toast(kind === 'ride' ? 'Ride requested' : 'Delivery requested', 'success');
         router.go('orders/' + order.id);
       } catch (err) {
         ui.toast(err.message || 'Could not place request', 'error');
-        btn.disabled = false;
-        btn.textContent = kind === 'ride' ? 'Request ride' : 'Request delivery';
+        btn.disabled = false; btn.textContent = kind === 'ride' ? 'Request ride' : 'Request delivery';
       }
     });
   }
 
   async function ride(ctx, session) {
     var zones = await db.listZones();
-    main().innerHTML = orderForm('ride', zones);
-    await wireBooking('ride', zones, session);
+    var settings = await db.getSettings();
+    var fixedPrices = await db.listFixedPrices();
+    if (!fixedPrices.length && pricing.DEFAULT_ROUTES) fixedPrices = pricing.DEFAULT_ROUTES;
+    main().innerHTML = orderForm('ride', zones, settings, fixedPrices);
+    await wireBooking('ride', zones, session, settings, fixedPrices);
   }
 
   async function delivery(ctx, session) {
     var zones = await db.listZones();
-    main().innerHTML = orderForm('delivery', zones);
-    await wireBooking('delivery', zones, session);
+    var settings = await db.getSettings();
+    var fixedPrices = await db.listFixedPrices();
+    if (!fixedPrices.length && pricing.DEFAULT_ROUTES) fixedPrices = pricing.DEFAULT_ROUTES;
+    main().innerHTML = orderForm('delivery', zones, settings, fixedPrices);
+    await wireBooking('delivery', zones, session, settings, fixedPrices);
   }
 
   // ------------------------------------------------------------------- shop
@@ -380,10 +477,12 @@
   // ------------------------------------------------------------------- cart
   async function cartPage(ctx, session) {
     var totals = await cartTotals();
+    var showProductPrices = pricing.productPricesVisible(totals.settings);
     main().innerHTML =
       '<div class="page page--cart">' +
         '<div class="page-head"><a href="#/shop" class="back-link">← Continue shopping</a>' +
           '<h1>Your cart</h1><p class="muted">' + cartCount() + ' items</p></div>' +
+        (!showProductPrices && totals.items.length ? '<div class="notice notice--warn"><strong>Product prices are hidden right now.</strong> Confirm totals by call before delivery. <a href="#/prices">View fixed price list</a></div>' : '') +
         (totals.items.length ?
           '<div class="cart-layout">' +
             '<div class="cart-items">' + totals.items.map(function (item, idx) {
@@ -391,23 +490,23 @@
                 '<div class="cart-item__img">' + (item.image_url ? '<img src="' + ui.esc(item.image_url) + '">' : '🛍') + '</div>' +
                 '<div class="cart-item__info"><strong>' + ui.esc(item.name) + '</strong>' +
                   ui.sourceBadge(item) + (item.age_restricted ? ui.ageBadge() : '') +
-                  '<span class="muted">' + ui.money(item.price) + ' each</span></div>' +
+                  '<span class="muted">' + (showProductPrices ? ui.money(item.price) + ' each' : 'Price on confirmation') + '</span></div>' +
                 '<div class="cart-item__controls">' +
                   '<button class="qty-btn" data-dec="' + idx + '">−</button>' +
                   '<span>' + item.qty + '</span>' +
                   '<button class="qty-btn" data-inc="' + idx + '">+</button>' +
                 '</div>' +
-                '<strong class="cart-item__price">' + ui.money(item.price * item.qty) + '</strong>' +
+                '<strong class="cart-item__price">' + (showProductPrices ? ui.money(item.price * item.qty) : 'Call / negotiate') + '</strong>' +
                 '<button class="icon-btn cart-item__remove" data-remove="' + idx + '">×</button>' +
               '</div>';
             }).join('') + '</div>' +
             '<div class="summary-card">' +
               '<h3>Order summary</h3>' +
-              '<div class="summary-row"><span>Subtotal</span><strong>' + ui.money(totals.subtotal) + '</strong></div>' +
-              '<div class="summary-row"><span>Delivery</span><strong>' + (totals.fee ? ui.money(totals.fee) : 'Free') + '</strong></div>' +
-              '<div class="summary-row summary-row--total"><span>Total</span><strong>' + ui.money(totals.total) + '</strong></div>' +
-              (totals.subtotal < Number(totals.settings.free_delivery_over || 25000) ?
-                '<p class="fineprint">Add ' + ui.money(Number(totals.settings.free_delivery_over || 25000) - totals.subtotal) + ' more for free delivery.</p>' : '') +
+              '<div class="summary-row"><span>Subtotal</span><strong>' + (showProductPrices ? ui.money(totals.subtotal) : 'Call / negotiate') + '</strong></div>' +
+              '<div class="summary-row"><span>Delivery</span><strong>' + (showProductPrices ? (totals.fee ? ui.money(totals.fee) : 'Free') : 'Call / negotiate') + '</strong></div>' +
+              '<div class="summary-row summary-row--total"><span>Total</span><strong>' + (showProductPrices ? ui.money(totals.total) : 'Call / negotiate') + '</strong></div>' +
+              (showProductPrices && totals.subtotal < Number(totals.settings.free_delivery_over || 25000) ?
+                '<p class="fineprint">Add ' + ui.money(Number(totals.settings.free_delivery_over || 25000) - totals.subtotal) + ' more for free delivery.</p>' : '<p class="fineprint"><a href="#/prices">View fixed price list</a></p>') +
               '<a href="#/checkout" class="btn btn--primary btn--block btn--large">Checkout</a>' +
               '<button class="btn btn--ghost btn--block" id="clear-cart">Clear cart</button>' +
             '</div>' +
@@ -468,10 +567,11 @@
           '<div class="summary-card">' +
             '<h3>Your order</h3>' +
             totals.items.map(function (i) {
-              return '<div class="summary-row"><span>' + ui.esc(i.qty) + '× ' + ui.esc(i.name) + '</span><strong>' + ui.money(i.price * i.qty) + '</strong></div>';
+              return '<div class="summary-row"><span>' + ui.esc(i.qty) + '× ' + ui.esc(i.name) + '</span><strong>' + (pricing.productPricesVisible(totals.settings) ? ui.money(i.price * i.qty) : 'Call / negotiate') + '</strong></div>';
             }).join('') +
-            '<div class="summary-row"><span>Delivery</span><strong>' + (totals.fee ? ui.money(totals.fee) : 'Free') + '</strong></div>' +
-            '<div class="summary-row summary-row--total"><span>Total</span><strong>' + ui.money(totals.total) + '</strong></div>' +
+            '<div class="summary-row"><span>Delivery</span><strong>' + (pricing.productPricesVisible(totals.settings) ? (totals.fee ? ui.money(totals.fee) : 'Free') : 'Call / negotiate') + '</strong></div>' +
+            '<div class="summary-row summary-row--total"><span>Total</span><strong>' + (pricing.productPricesVisible(totals.settings) ? ui.money(totals.total) : 'Call / negotiate') + '</strong></div>' +
+            (!pricing.productPricesVisible(totals.settings) ? '<p class="fineprint"><a href="#/prices">View fixed price list</a> · confirm total by phone.</p>' : '') +
             '<button class="btn btn--primary btn--block btn--large" type="submit">Place order</button>' +
             '<p class="fineprint">By placing this order you agree to the KABAZA terms.' +
               (hasAlcohol ? ' Alcohol orders require age verification.' : '') + '</p>' +
@@ -561,8 +661,34 @@
   }
 
   // ----------------------------------------------------------------- orders
+
+  async function prices(ctx, session) {
+    var settings = await db.getSettings();
+    var fixedPrices = await db.listFixedPrices();
+    if (!fixedPrices.length && pricing.DEFAULT_ROUTES) fixedPrices = pricing.DEFAULT_ROUTES;
+    var sset = pricing.normalizeSettings(settings);
+    var showRide = pricing.ridePricesVisible(settings);
+    var phone = String(sset.support_phone || (window.KBZ_CONFIG||{}).supportPhone || '+265 123 456 789');
+    var tel = phone.replace(/[^\d+]/g,'');
+    main().innerHTML =
+      '<div class="page page--prices">' +
+        '<div class="page-head"><a href="#/home" class="back-link">← Back</a><h1>Fixed price list</h1>' +
+        '<p class="muted">Current Sengabay route prices. During fuel crises prices may be hidden in booking and negotiated by call.</p></div>' +
+        (!showRide ? '<div class="notice notice--warn"><strong>Ride prices are currently hidden in the app.</strong> Use this list as reference, then confirm by phone/call before travel. <a class="btn btn--ghost btn--small" href="tel:'+tel+'">Call '+ui.esc(phone)+'</a></div>' : '') +
+        ui.card('<div class="summary-row"><span>Distance rate (map mode)</span><strong>' + (showRide ? ui.money(sset.price_per_km) + ' / km' : 'Call / negotiate') + '</strong></div>' +
+          '<div class="summary-row"><span>Pricing mode</span><strong>' + ui.esc(sset.pricing_mode === 'fixed' ? 'Fixed route prices' : 'Map / distance') + '</strong></div>') +
+        ui.section('Sengabay fixed routes', 'Admin-managed reference prices') +
+        '<div class="table-wrap"><table class="table"><thead><tr><th>From</th><th>To</th><th>Price</th></tr></thead><tbody>' +
+          fixedPrices.map(function (r) {
+            return '<tr><td>' + ui.esc(r.from) + '</td><td>' + ui.esc(r.to) + '</td><td><strong>' + (showRide ? ui.money(r.price) : 'Call / negotiate') + '</strong></td></tr>';
+          }).join('') +
+        '</tbody></table></div>' +
+        '<p class="fineprint" style="margin-top:14px">Need a custom trip? Use the <a href="#/ride">ride booking map</a> for distance/radius pricing or call <a href="tel:'+tel+'">'+ui.esc(phone)+'</a>.</p>' +
+      '</div>';
+  }
   async function orders(ctx, session) {
     var list = await db.listOrders({ customerId: session.user.id });
+    var settings = await db.getSettings();
     main().innerHTML =
       '<div class="page page--orders">' +
         '<div class="page-head"><h1>Your orders</h1><p class="muted">Rides, deliveries and shop orders in one place.</p></div>' +
@@ -586,7 +712,7 @@
         if (f === 'completed') return o.status === 'completed';
         return o.kind === f;
       });
-      document.getElementById('orders-list').innerHTML = filtered.length ? filtered.map(orderRow).join('') : ui.empty('Nothing here', 'Try another filter.');
+      document.getElementById('orders-list').innerHTML = filtered.length ? filtered.map(function (o) { return orderRow(o, settings); }).join('') : ui.empty('Nothing here', 'Try another filter.');
     });
   }
 
@@ -608,6 +734,8 @@
     var items = await db.listOrderItems(order.id);
     var rider = order.rider_id ? await db.getRider(order.rider_id) : null;
     var ledger = await db.listLedger({ entityId: order.id });
+    var settings = await db.getSettings();
+    var hide = (order.kind === 'shop') ? !pricing.productPricesVisible(settings) : !pricing.ridePricesVisible(settings);
 
     main().innerHTML =
       '<div class="page page--order-detail">' +
@@ -627,16 +755,16 @@
               (rider ? '<div class="rider-card">' + ui.avatar('Rider', '', 44) +
                 '<div><strong>Your rider</strong><small>' + ui.esc(rider.vehicle_type || 'Boda') + ' · ' + ui.esc(rider.plate_number || '') + '</small></div>' +
                 '<span class="rating">★ ' + Number(rider.rating || 5).toFixed(1) + '</span></div>' : '') +
-              (order.payment_status !== 'paid' && order.payment_method === 'paychangu' ?
+              (order.payment_status !== 'paid' && order.payment_method === 'paychangu' && !hide ?
                 '<div class="pay-block"><button class="btn btn--primary btn--block btn--large" id="pay-now">Pay ' + ui.money(order.total) + ' with mobile money</button>' +
                 '<p class="fineprint" id="pay-stage"></p></div>' :
-                '<div class="notice notice--success">' + (order.payment_status === 'paid' ? '✓ Payment confirmed' : 'Pay on delivery') + '</div>')
+                '<div class="notice notice--success">' + (order.payment_status === 'paid' ? '✓ Payment confirmed' : (hide ? 'Confirm fare by call / in person' : 'Pay on delivery')) + '</div>')
             ) +
             (items.length ? ui.card('<h3>Items</h3>' + items.map(function (i) {
               return '<div class="summary-row"><span>' + ui.esc(i.qty) + '× ' + ui.esc(i.name_snapshot) + '<br>' + ui.sourceBadge(i) + '</span>' +
                 '<strong>' + ui.money(i.price * i.qty) + '</strong></div>';
             }).join('') +
-              '<div class="summary-row summary-row--total"><span>Total</span><strong>' + ui.money(order.total) + '</strong></div>') : '') +
+              '<div class="summary-row summary-row--total"><span>Total</span><strong>' + (hide ? 'Call / negotiate' : ui.money(order.total)) + '</strong></div>') : '') +
             ui.card('<h3>Provenance <span class="tag">supply chain</span></h3>' +
               (ledger.length ? '<div class="timeline timeline--compact">' + ledger.map(function (e) {
                 return '<div class="timeline__item"><span class="timeline__dot"></span>' +

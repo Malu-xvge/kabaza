@@ -82,7 +82,17 @@
   // clears local auth state even when the network call is slow or fails.
   function maybePromptLocation() {
     if (KBZ.permissions && session) {
-      KBZ.permissions.ensureLocation().catch(function (e) {
+      KBZ.permissions.ensureLocation().then(function (res) {
+        if (res && res.granted && typeof res.lat === 'number') {
+          try { localStorage.setItem('kbz_last_location', JSON.stringify({ lat: res.lat, lng: res.lng, ts: Date.now() })); } catch (e) {}
+          // If rider/biker, persist location to profile record when online.
+          if (session.profile && session.profile.role === 'rider' && db.getRiderByProfile) {
+            db.getRiderByProfile(session.profile.id).then(function (r) {
+              if (r && r.id) return db.updateRider(r.id, { lat: res.lat, lng: res.lng });
+            }).catch(function () {});
+          }
+        }
+      }).catch(function (e) {
         console.warn('[KABAZA] location permission prompt skipped', e);
       });
     }
@@ -215,14 +225,25 @@
               '<h2>Welcome back</h2>' +
               '<p class="muted">Sign in to order a ride, track a delivery or manage KABAZA.</p>' +
             '</div>' +
-            (db.isDemo() ?
-              '<div class="notice notice--info">Demo mode is on. Enter any email and password, then choose a role below to explore the customer app, rider app and admin console.</div>' : '') +
+            (function () {
+              var testAccounts = ((window.KBZ_CONFIG || {}).testAccounts || []).filter(function (a) { return a && a.email && a.password; });
+              var testModeOn = (window.KBZ_CONFIG || {}).testMode !== false;
+              if (testModeOn && testAccounts.length) {
+                return '<div class="notice notice--info"><strong>Test accounts (password 1234)</strong>' +
+                  '<p class="muted" style="margin:6px 0 10px">Use these to test every side of the app. Rider covers biker.</p>' +
+                  '<div class="test-account-grid">' + testAccounts.map(function (a) {
+                    return '<button type="button" class="btn btn--ghost btn--small test-account-btn" data-test-role="' + ui.esc(a.role) + '">' +
+                      ui.esc(a.label || a.role) + '</button>';
+                  }).join('') + '</div></div>';
+              }
+              return db.isDemo() ? '<div class="notice notice--info">Demo mode is on. Enter any email and password, then choose a role below to explore the customer app, rider app and admin console.</div>' : '';
+            })() +
             '<form id="login-form">' +
               ui.field('Email address', 'email', { type: 'email', placeholder: 'you@example.com', required: true, value: db.isDemo() ? 'customer@kabaza.mw' : '' }) +
-              ui.field('Password', 'password', { type: 'password', placeholder: '••••••••', required: true, value: db.isDemo() ? 'demo1234' : '' }) +
+              ui.field('Password', 'password', { type: 'password', placeholder: '••••••••', required: true, value: db.isDemo() ? '1234' : '' }) +
               '<div class="role-choice">' +
                 '<label><input type="radio" name="role" value="customer" checked><span>Customer</span></label>' +
-                '<label><input type="radio" name="role" value="rider"><span>Rider</span></label>' +
+                '<label><input type="radio" name="role" value="rider"><span>Rider / biker</span></label>' +
                 '<label><input type="radio" name="role" value="admin"><span>Admin</span></label>' +
               '</div>' +
               '<button class="btn btn--primary btn--block" type="submit">Sign in</button>' +
@@ -238,6 +259,20 @@
           '</div>' +
         '</div>' +
       '</div>';
+
+    ui.on(app, 'click', '[data-test-role]', function (e, btn) {
+      var role = btn.getAttribute('data-test-role');
+      var accounts = ((window.KBZ_CONFIG || {}).testAccounts || []);
+      var account = accounts.filter(function (a) { return a.role === role; })[0];
+      if (!account) return;
+      var form = document.getElementById('login-form');
+      if (!form) return;
+      form.querySelector('[name="email"]').value = account.email;
+      form.querySelector('[name="password"]').value = account.password;
+      var radio = form.querySelector('input[name="role"][value="' + role + '"]');
+      if (radio) radio.checked = true;
+      ui.toast('Test ' + (account.label || role) + ' account filled — tap Sign in', 'success');
+    });
 
     document.getElementById('login-form').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -351,6 +386,11 @@
       if (!guard(['customer'])) return;
       renderShell('shop');
       await callView('customer', 'checkout', ctx);
+    });
+    router.add('prices', async function (ctx) {
+      if (!guard(['customer', 'rider', 'admin'])) return;
+      renderShell(role() === 'admin' ? 'admin' : role() === 'rider' ? 'rider' : 'home');
+      await callView('customer', 'prices', ctx);
     });
     router.add('orders', async function (ctx) {
       if (!guard(['customer'])) return;
