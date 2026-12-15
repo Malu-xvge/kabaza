@@ -21,7 +21,7 @@
   var NAV = {
     customer: [
       { key: 'home', path: 'home', label: 'Home', icon: ICONS.home, match: ['home'] },
-      { key: 'services', path: 'services', label: 'Services', icon: ICONS.services, match: ['services', 'ride', 'delivery', 'shop', 'cart', 'checkout', 'prices'] },
+      { key: 'services', path: 'services', label: 'Services', icon: ICONS.services, match: ['services', 'ride', 'delivery', 'shop', 'cart', 'checkout', 'prices', 'price-check'] },
       { key: 'activity', path: 'activity', label: 'Activity', icon: ICONS.activity, match: ['activity', 'orders'] },
       { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
     ],
@@ -129,16 +129,18 @@
     var profile = (session && session.profile) || {};
     var app = document.getElementById('app');
     app.innerHTML =
-      '<div class="app-shell">' +
+      '<div class="app-shell app-shell--' + ui.esc(r) + '">' +
         '<header class="topbar">' +
           '<a class="brand brand--dark topbar__brand" href="#/' + (r==='admin'?'admin':r==='rider'?'rider':'home') + '"><span class="brand__mark">K</span><span class="brand__word">KABAZA</span></a>' +
           '<div class="topbar__right">' +
             '<span class="role-pill">' + ui.esc(r) + '</span>' +
-            '<button class="avatar-btn" id="topbar-avatar" aria-label="Profile">' + ui.avatar(profile.full_name || profile.email || 'K', profile.avatar_url, 34) + '</button>' +
+            '<button class="avatar-btn" id="topbar-avatar" aria-label="Open profile">' + ui.avatar(profile.full_name || profile.email || 'K', profile.avatar_url, 36) + '</button>' +
           '</div>' +
         '</header>' +
-        '<main id="main" class="main"></main>' +
-        '<nav class="bottom-nav" aria-label="Main navigation">' +
+        '<div class="app-body">' +
+          '<main id="main" class="main main--uber"></main>' +
+        '</div>' +
+        '<nav class="bottom-nav bottom-nav--uber" aria-label="Main navigation">' +
           nav.map(function(item){
             var isActive = item.key === activeKey;
             return '<a class="bottom-nav__item ' + (isActive ? 'is-active' : '') + '" href="#/' + item.path + '">' +

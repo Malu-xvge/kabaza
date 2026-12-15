@@ -98,6 +98,18 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .brand__word { font-weight: 900; letter-spacing: .08em; font-size: 1rem; color: #000; }
 .brand--light .brand__word { color: #fff; }
 .brand--dark .brand__word { color: #000; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 12px 20px;
+  background: rgba(10,18,30,.94); backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(76,201,240,.12);
+  color: #fff;
+}
+.topbar__brand { display:flex; align-items:center; gap:10px; min-width:0; }
+.topbar__brand .brand__mark { width: 34px; height: 34px; font-size: 1.1rem; }
+.topbar__brand .brand__word { color: #fff; }
+.topbar__right { margin-left: auto; display: flex; align-items: center; gap: 10px; justify-content:flex-end; }
 .topbar__badge {
   font-size: .6rem; font-weight: 800; letter-spacing: .1em;
   background: rgba(76,201,240,.16); color: var(--lime);
@@ -117,7 +129,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .icon-btn--danger:hover { border-color: var(--red); color: var(--red); }
 .menu-btn { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16); color: #fff; }
 .avatar { border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
-.avatar--initials { display: grid; place-items: center; background: var(--green-700); color: var(--lime); font-weight: 800; font-size: .8rem; }
+.avatar--initials { display: grid; place-items: center; background: linear-gradient(135deg,#1a5fb4,#0b3a72); color: #dff6ff; font-weight: 800; font-size: .8rem; border:2px solid rgba(76,201,240,.25); }
+.avatar-btn { margin-left: 4px; border:0; background:none; padding:0; cursor:pointer; display:grid; place-items:center; }
+.role-pill { font-size:.65rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; padding:6px 10px; border-radius:20px; background:rgba(76,201,240,.12); color:#aee9ff; border:1px solid rgba(76,201,240,.18); }
+.app-shell { min-height:100vh; background: linear-gradient(180deg,#0b1118 0%, #101923 100%); }
 
 .app-body { display: flex; min-height: calc(100vh - 64px); }
 .sidebar { display:none; }
@@ -799,3 +814,56 @@ textarea.input { resize: vertical; }
 .radio-row input { margin-top:4px; }
 .radio-row strong { display:block; font-size:15px; color:#000; }
 .radio-row small { display:block; color:#6B6B6B; font-size:13px; margin-top:2px; }
+
+
+/* Dark Uber + Salima blue adjustments */
+body { background:#0b1118; }
+.main--uber { color:#f3f6f9; }
+.uber-title, .section-title, .service-tile__name, .profile-hero__meta h2, .activity-card__main strong, .settings-row, .route-inputs__fields label span { color:#f3f6f9; }
+.muted, .section-head p, .service-tile__sub, .activity-card__main small, .settings-row__icon, .back-link, .eyebrow { color:#aab7c4; }
+.card, .service-tile, .search-hero, .shortcut, .promo-card, .activity-card, .settings-list, .cart-item, .summary-card, .order-row, .route-inputs, .booking-card {
+  background:#141c25; border-color:#223041; color:#f3f6f9;
+}
+.search-hero { border-color:#223041; }
+.search-hero:hover, .service-tile:hover { background:#182230; }
+.search-hero__text { color:#f3f6f9; }
+.search-hero__icon, .bottom-nav__item.is-active, .bottom-nav__item.is-active .bottom-nav__icon { color:#f3f6f9; }
+.suggest-row { border-bottom-color:#223041; }
+.suggest-row__icon, .shortcut, .pill-chip, .status-pill { background:#1a2531; color:#dbe7f3; }
+.suggest-row__body strong { color:#f3f6f9; }
+.suggest-row__body small { color:#9fb0c2; }
+.pill-chip.is-active { background:#4cc9f0; color:#062033; }
+.shortcut__icon, .service-tile__icon { color:#9fdcff; }
+.bottom-nav, .bottom-nav--uber { background:rgba(12,18,26,.96); border-top-color:#223041; backdrop-filter: blur(12px); }
+.bottom-nav__item { color:#8ea1b5; }
+.input, select.input, textarea.input { background:#0f1720; color:#f3f6f9; border-color:#2a3a4d; }
+.input::placeholder { color:#7f93a8; }
+.btn--ghost { background:#182230; color:#e8f2fb; border-color:#2a3a4d; }
+.btn--primary, .cta-black { background:#4cc9f0; color:#062033; }
+.btn--primary:hover, .cta-black:hover { background:#7ddcf7; }
+.link-arrow, .back-link a { color:#8fd9ff; }
+.home-hero-map__frame, .google-map { width:100%; height:100%; border:0; display:block; filter:saturate(.2) brightness(.72) contrast(1.05); }
+.home-hero-map__shade { position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,17,24,.05), rgba(11,17,24,.45)); pointer-events:none; }
+.map-card--google { height:260px; border-radius:18px; overflow:hidden; border:1px solid #223041; background:#0f1720; }
+.search-bar--shop { margin:10px 0 12px; }
+.cart-link { background:#182230; color:#f3f6f9; border-color:#2a3a4d; }
+.product-card { background:#141c25; border-color:#223041; }
+.product-card__img { background:linear-gradient(135deg,#1b2a3a,#101a24); }
+.price-hidden, .notice--warn { background:#1e2630; color:#f0d9a8; border-color:#5b4b23; }
+.page { color:#f3f6f9; }
+.topbar__right { margin-left:auto; }
+
+/* Web layout: give it room instead of phone-only narrow column */
+@media (min-width: 900px) {
+  .main--uber { padding: 28px 28px 40px; }
+  .app-shell--customer .main--uber .page,
+  .app-shell--rider .main--uber .page,
+  .page { max-width: 1100px; }
+  .uber-page { display:block; }
+  .bottom-nav { left: 50%; transform: translateX(-50%); max-width: 560px; border-radius: 18px 18px 0 0; border-left:1px solid #223041; border-right:1px solid #223041; }
+  .services-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .product-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+}
+@media (max-width: 899px) {
+  .product-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}

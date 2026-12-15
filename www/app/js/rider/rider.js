@@ -261,7 +261,7 @@
             '<small>' + ui.esc(o.pickup_address || '') + ' → ' + ui.esc(o.dropoff_address || '') + '</small>' +
             '<small>' + ui.date(o.created_at) + '</small></div>' +
             '<div class="activity-card__right">' + ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></div></div>';
-        }).join('') : ui.empty('No trips yet', 'Your completed and active jobs will appear here.')) +
+        }).join('') : ui.empty('There is no activities', 'Your completed and active jobs will appear here.')) +
       '</div>';
   }
   async function earnings(ctx, session) {

@@ -568,17 +568,19 @@
       if (filters.q) {
         var q = String(filters.q).toLowerCase();
         list = list.filter(function (p) {
-          return (p.name + ' ' + (p.description || '')).toLowerCase().indexOf(q) > -1;
+          return (p.name + ' ' + (p.description || '') + ' ' + (p.sku || '')).toLowerCase().indexOf(q) > -1;
         });
       }
       if (filters.activeOnly !== false) list = list.filter(function (p) { return p.is_active; });
       return list;
     }
-    var query = needSb().from('products').select('*');
+    var query = needSb().from('products').select('*, categories!left(slug,name)');
     if (filters.category) query = query.eq('category_id', filters.category);
+    if (filters.categorySlug) query = query.eq('categories.slug', filters.categorySlug);
     if (filters.q) query = query.or('name.ilike.%' + filters.q + '%,description.ilike.%' + filters.q + '%');
     if (filters.activeOnly !== false) query = query.eq('is_active', true);
-    return unwrap(await query.order('name'));
+    var rows = unwrap(await query.order('name'));
+    return (rows || []).filter(function(p){ return !filters.categorySlug || (p.categories && p.categories.slug === filters.categorySlug) || !p.categories; });
   }
 
   async function getProduct(id) {
