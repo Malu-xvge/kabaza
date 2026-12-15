@@ -18,6 +18,17 @@
   // a public release if you do not want these buttons in the login screen.
   function demoMode() { return baseDemo || Boolean(testOverride); }
 
+  // Exposed for login/UI. Test accounts are local demo sandbox accounts.
+  function resolveTestAccount(email, password) {
+    return testAccountFor(email, password, null);
+  }
+
+  async function signInAsTestAccount(email, password) {
+    var test = testAccountFor(email, password, null);
+    if (!test) throw new Error('Invalid test account');
+    return signIn(test.email, test.password, test.role);
+  }
+
   function testAccountFor(email, password, role) {
     var accounts = (cfg.testAccounts || []);
     var wanted = String(email || '').trim().toLowerCase();
@@ -248,14 +259,19 @@
       readDemo();
       return { demo: true, testAccount: testOverride };
     }
-    var c = needSb();
-    c.channel('kbz-global').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, function () {
-      emit('orders');
-    }).on('postgres_changes', { event: '*', schema: 'public', table: 'order_events' }, function () {
-      emit('order_events');
-    }).on('postgres_changes', { event: '*', schema: 'public', table: 'riders' }, function () {
-      emit('riders');
-    }).subscribe();
+    // Do not block boot on realtime subscription setup.
+    try {
+      var c = needSb();
+      c.channel('kbz-global').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, function () {
+        emit('orders');
+      }).on('postgres_changes', { event: '*', schema: 'public', table: 'order_events' }, function () {
+        emit('order_events');
+      }).on('postgres_changes', { event: '*', schema: 'public', table: 'riders' }, function () {
+        emit('riders');
+      }).subscribe();
+    } catch (e) {
+      console.warn('[KABAZA] realtime init skipped', e);
+    }
     return { demo: false };
   }
 

@@ -121,6 +121,74 @@
     ui.toast('Signed out');
   }
 
+
+  function renderLogin() {
+    var app = document.getElementById('app');
+    var testAccounts = ((window.KBZ_CONFIG || {}).testAccounts || []);
+    var testModeOn = (window.KBZ_CONFIG || {}).testMode !== false;
+    app.innerHTML =
+      '<div class="login-page">' +
+        '<div class="login-panel">' +
+          '<div class="login-card">' +
+            '<a href="../index.html" class="brand brand--dark"><span class="brand__mark">K</span><span class="brand__word">KABAZA</span></a>' +
+            '<div class="login-card__head">' +
+              '<h2>Sign in</h2>' +
+              '<p class="muted">Rides, deliveries and shopping in Salima.</p>' +
+            '</div>' +
+            (testModeOn && testAccounts.length ?
+              '<div class="notice notice--info" style="margin-bottom:16px"><strong>Quick test access</strong>' +
+                '<div class="test-account-grid" style="margin-top:10px">' + testAccounts.map(function (a) {
+                  return '<button type="button" class="btn btn--ghost btn--small test-account-btn" data-test-role="' + ui.esc(a.role) + '">' +
+                    ui.esc(a.label || a.role) + '</button>';
+                }).join('') + '</div></div>' : '') +
+            '<form id="login-form" class="form-grid" style="grid-template-columns:1fr">' +
+              ui.field({ label: 'Email or phone', name: 'email', type: 'text', placeholder: 'you@example.com', required: true }) +
+              ui.field({ label: 'Password', name: 'password', type: 'password', placeholder: 'Password', required: true }) +
+              '<div class="form-actions" style="margin-top:4px"><button class="btn btn--primary btn--block" type="submit" id="login-submit">Sign in</button></div>' +
+            '</form>' +
+            '<p class="fineprint" style="margin-top:16px">Need an account? <a href="#/register" class="link-arrow">Create account</a></p>' +
+            '<p class="fineprint"><a href="#/recover" class="link-arrow">Forgot password?</a></p>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    var form = document.getElementById('login-form');
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('login-submit');
+      var v = ui.formValues(form);
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        var sess = await db.signIn(String(v.email || '').trim(), v.password);
+        if (!sess || !sess.profile) throw new Error('Could not sign in. Check your details and try again.');
+        session = sess;
+        if (db.cacheSession) db.cacheSession(sess);
+        var dest = sess.profile.role === 'admin' ? 'admin' : sess.profile.role === 'rider' ? 'rider' : 'home';
+        location.hash = '#/' + dest;
+        renderShell(dest);
+        ui.toast('Signed in', 'success');
+        maybePromptLocation();
+        router.resolve();
+      } catch (err) {
+        ui.toast(err.message || 'Could not sign in', 'error');
+        btn.disabled = false; btn.textContent = 'Sign in';
+      }
+    });
+
+    ui.qsa('.test-account-btn', app).forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var role = btn.getAttribute('data-test-role');
+        var account = testAccounts.filter(function (a) { return a.role === role; })[0];
+        if (!account) return;
+        var emailInput = form.querySelector('[name="email"]');
+        var passInput = form.querySelector('[name="password"]');
+        if (emailInput) emailInput.value = account.email;
+        if (passInput) passInput.value = account.password;
+        // auto sign in
+        document.getElementById('login-submit').click();
+      });
+    });
+  }
   function guard(allowed) {
     if (!session) {
       location.hash = '#/login';
