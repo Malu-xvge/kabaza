@@ -159,31 +159,39 @@
   }
 
   function field(label, name, opts) {
+    // Supports both field(label,name,opts) and field({label,name,...})
+    if (label && typeof label === 'object') {
+      opts = label;
+      label = opts.label;
+      name = opts.name;
+    }
     opts = opts || {};
     var type = opts.type || 'text';
+    var value = opts.value == null ? '' : opts.value;
     var input;
     if (type === 'textarea') {
       input = '<textarea class="input" name="' + esc(name) + '" rows="' +
-        (opts.rows || 3) + '" placeholder="' + esc(opts.placeholder || '') + '">' +
-        esc(opts.value || '') + '</textarea>';
+        (opts.rows || 3) + '" placeholder="' + esc(opts.placeholder || '') + '"' +
+        (opts.required ? ' required' : '') + '>' + esc(value) + '</textarea>';
     } else if (type === 'select') {
-      input = '<select class="input" name="' + esc(name) + '">' +
+      input = '<select class="input" name="' + esc(name) + '"' + (opts.required ? ' required' : '') + '>' +
         (opts.options || []).map(function (o) {
           var val = typeof o === 'string' ? o : o.value;
-          var lab = typeof o === 'string' ? o : o.label;
+          var lab = typeof o === 'string' ? o : (o.label || o.name || o.value);
           return '<option value="' + esc(val) + '"' +
-            (String(val) === String(opts.value) ? ' selected' : '') + '>' +
+            (String(val) === String(value) ? ' selected' : '') + '>' +
             esc(lab) + '</option>';
         }).join('') + '</select>';
     } else {
       input = '<input class="input" type="' + esc(type) + '" name="' + esc(name) +
-        '" value="' + esc(opts.value == null ? '' : opts.value) + '"' +
+        '" value="' + esc(value) + '"' +
         ' placeholder="' + esc(opts.placeholder || '') + '"' +
         (opts.required ? ' required' : '') +
         (opts.step ? ' step="' + esc(opts.step) + '"' : '') +
-        (opts.min != null ? ' min="' + esc(opts.min) + '"' : '') + '>';
+        (opts.min != null ? ' min="' + esc(opts.min) + '"' : '') +
+        (opts.max != null ? ' max="' + esc(opts.max) + '"' : '') + '>';
     }
-    return '<label class="field"><span>' + esc(label) + '</span>' + input + '</label>';
+    return '<label class="field"><span>' + esc(label || '') + '</span>' + input + '</label>';
   }
 
   function formValues(form) {

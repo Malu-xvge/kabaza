@@ -704,3 +704,98 @@ textarea.input { resize: vertical; }
 .filter-pills .pill-chip { text-decoration:none; }
 .profile-hero__meta h2 { font-size:28px; font-weight:700; }
 .profile-page .card { border-radius:18px; }
+
+/* ===== Uber booking polish ===== */
+.booking-page .uber-title { font-size: 32px; }
+.booking-card { padding: 18px; border-radius: 20px; margin-bottom: 14px; }
+.route-inputs--uber .route-inputs__fields .field { margin: 0; }
+.route-inputs--uber .route-inputs__fields .field span { display:none; }
+.route-inputs--uber .route-inputs__fields .input { background:#F6F6F6; border:1px solid #F0F0F0; height:52px; border-radius:14px; font-size:16px; }
+.dot--pickup { background:#000; border-color:#000; }
+.dot--drop { background:#000; border-color:#000; }
+.booking-bottom { position: sticky; bottom: calc(74px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); backdrop-filter: blur(8px); padding: 12px 0 8px; margin-top: 8px; }
+.booking-fare-box { background:#F6F6F6; border:1px solid #EFEFEF; border-radius:18px; padding:16px 18px; margin-bottom:12px; }
+.booking-fare-box strong { font-size:28px; letter-spacing:-.02em; }
+.booking-fare-box small { display:block; color:#6B6B6B; margin-bottom:2px; }
+.cta-black { width:100%; min-height:54px; border:0; border-radius:14px; background:#000; color:#fff; font-size:16px; font-weight:700; cursor:pointer; }
+.back-link { display:inline-block; margin-bottom:8px; color:#000; font-weight:500; }
+
+/* cleaner cards/forms */
+.card { border-color:#EAEAEA; }
+.input, select.input, textarea.input { background:#fff; border-color:#DDDDDD; border-radius:12px; min-height:48px; }
+.input:focus, select.input:focus, textarea.input:focus { outline:none; border-color:#000; box-shadow:none; }
+.page-head p.muted { font-size:15px; }
+
+/* home polish */
+.suggest-row { padding:16px 0; }
+.suggest-row__icon { width:44px; height:44px; }
+.service-shortcuts { gap:12px; }
+.shortcut { min-height:104px; padding:16px; }
+.promo-card { padding:20px; border-radius:18px; }
+
+/* product cards */
+.product-card { background:#fff; }
+.product-card__body h4 { font-size:15px; font-weight:600; }
+.product-card__img { border-radius:16px; background:#F6F6F6; }
+.product-card__foot .btn { border-radius:999px; }
+
+/* make old headers less loud */
+.page-head h1 { font-size:32px; font-weight:700; letter-spacing:-.03em; }
+
+/* ===== Home hero polish ===== */
+.home-hero-map {
+  position: relative;
+  height: 170px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #eef2f5 0%, #e7ecef 100%);
+  border: 1px solid #ECEFF2;
+  overflow: hidden;
+  margin: 2px 0 -18px;
+}
+.home-hero-map__grid {
+  position:absolute; inset:0;
+  background-image: linear-gradient(#dde3e8 1px, transparent 1px), linear-gradient(90deg, #dde3e8 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity:.55;
+}
+.home-hero-map__road { position:absolute; background:#fff; border:1px solid #d7dde2; border-radius:20px; }
+.home-hero-map__road--a { width: 140%; height: 18px; left:-10%; top:58%; transform: rotate(-10deg); }
+.home-hero-map__road--b { width: 18px; height: 140%; left:62%; top:-10%; transform: rotate(8deg); }
+.home-hero-map__pin { position:absolute; left:58%; top:38%; width:34px; height:34px; border-radius:999px; background:#000; display:grid; place-items:center; box-shadow:0 8px 18px rgba(0,0,0,.2); }
+.home-hero-map__pin span { width:10px; height:10px; background:#fff; border-radius:999px; display:block; }
+.home-hero-map__label { position:absolute; left:16px; bottom:14px; background:rgba(255,255,255,.9); padding:8px 12px; border-radius:999px; font-size:12px; font-weight:700; color:#333; border:1px solid rgba(0,0,0,.06); }
+.home-search-card { position:relative; background:#fff; border-radius:22px; padding:20px 0 0; margin-bottom:10px; }
+.search-hero { justify-content:flex-start; }
+.search-hero__pill { margin-left:auto; display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid #E5E5E5; color:#000; padding:10px 14px; border-radius:999px; font-size:14px; font-weight:600; }
+.search-hero__text { color:#5E5E5E; font-weight:500; }
+.suggest-row { min-height:64px; }
+.suggest-row__body strong { font-size:16px; font-weight:500; }
+.suggest-row__body small { font-size:14px; }
+.shortcut__icon svg { width:30px; height:30px; display:block; color:#000; }
+.shortcut__icon { color:#000; }
+
+/* Active order Uber style */
+.active-order--uber { display:block; background:#F6F6F6; color:#000; border:1px solid #ECECEC; border-radius:18px; box-shadow:none; text-decoration:none; padding:18px; }
+.active-order--uber .active-order__top strong { color:#000; }
+.active-order--uber .dot--pickup, .active-order--uber .dot--drop { border-color:#000; background:#000; }
+.active-order--uber .active-order__foot { color:#000; font-weight:600; }
+.active-order--uber .pill { background:#fff; }
+
+/* Service tiles */
+.service-tile { min-height:118px; }
+.service-tile__name { font-size:17px; }
+.service-tile__sub { font-size:13px; line-height:1.35; }
+
+/* Bottom nav polish */
+.bottom-nav__item { gap:3px; }
+.bottom-nav__label { font-size:11px; }
+
+/* General polish */
+.muted { color:#6B6B6B; }
+.card { border-radius:20px; }
+.price-mode { margin:12px 0; }
+.radio-row { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+.radio-row:last-child { border-bottom:0; }
+.radio-row input { margin-top:4px; }
+.radio-row strong { display:block; font-size:15px; color:#000; }
+.radio-row small { display:block; color:#6B6B6B; font-size:13px; margin-top:2px; }

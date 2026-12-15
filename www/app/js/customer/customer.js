@@ -185,11 +185,21 @@
 
     main().innerHTML =
       '<div class="page uber-page">' +
-        '<h1 class="uber-title">Where to?</h1>' +
-        '<button class="search-hero" id="home-search">' +
-          '<span class="search-hero__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>' +
-          '<span class="search-hero__text">Where to?</span>' +
-        '</button>' +
+        '<div class="home-hero-map" aria-hidden="true">' +
+          '<div class="home-hero-map__grid"></div>' +
+          '<div class="home-hero-map__road home-hero-map__road--a"></div>' +
+          '<div class="home-hero-map__road home-hero-map__road--b"></div>' +
+          '<div class="home-hero-map__pin"><span></span></div>' +
+          '<div class="home-hero-map__label">Salima</div>' +
+        '</div>' +
+        '<div class="home-search-card">' +
+          '<h1 class="uber-title" style="margin:0 0 14px">Where to?</h1>' +
+          '<button class="search-hero" id="home-search">' +
+            '<span class="search-hero__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>' +
+            '<span class="search-hero__text">Where to?</span>' +
+            '<span class="search-hero__pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:16px;height:16px"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg> Now</span>' +
+          '</button>' +
+        '</div>' +
         (!showRidePrices ? pricing.hiddenFareHtml(settings, 'ride') : '') +
         '<div class="suggest-list">' +
           '<button class="suggest-row" data-go="ride">' +
@@ -296,48 +306,60 @@
     var sset = pricing.normalizeSettings(settings);
     var showPrice = pricing.ridePricesVisible(settings);
     var mode = sset.pricing_mode || 'map';
-    var fixedOptions = '<option value="">Select fixed route (optional)</option>' +
-      fixedPrices.map(function (r) { return '<option value="' + ui.esc(r.id) + '">' + ui.esc(pricing.routeLabel(r)) + ' — ' + ui.money(r.price) + '</option>'; }).join('');
+    var fixedOptions = '<option value="">Choose a fixed route (optional)</option>' +
+      fixedPrices.map(function (r) { return '<option value="' + ui.esc(r.id) + '">' + ui.esc(pricing.routeLabel(r)) + (showPrice ? ' — ' + ui.money(r.price) : '') + '</option>'; }).join('');
     var zoneOptions = zones.map(function (z) { return { value: z.id, label: z.name }; });
-    return '<div class="page page--book">' +
-      '<div class="page-head"><a href="#/home" class="back-link">← Back</a>' +
-        '<h1>' + (isRide ? 'Book a ride' : 'Send a delivery') + '</h1>' +
-        '<p class="muted">' + (isRide ? 'A boda rider will pick you up in minutes.' : 'Tell us what to pick up and where to take it.') + '</p></div>' +
+    var saved = readSavedLocation();
+    return '<div class="page uber-page booking-page">' +
+      '<div class="page-head booking-head">' +
+        '<a href="#/home" class="back-link">‹ Back</a>' +
+        '<h1 class="uber-title" style="margin-bottom:6px">' + (isRide ? 'Plan your ride' : 'Plan your delivery') + '</h1>' +
+        '<p class="muted">' + (isRide ? 'Pickup and dropoff, then confirm your request.' : 'Pickup, dropoff and parcel details.') + '</p>' +
+      '</div>' +
       '<form id="book-form" class="book-form">' +
-        ui.card(
-          '<div class="route-inputs">' +
-            '<div class="route-line"><span class="dot dot--green"></span><div class="route-inputs__line"></div><span class="dot dot--lime"></span></div>' +
+        '<div class="card booking-card">' +
+          '<div class="route-inputs route-inputs--uber">' +
+            '<div class="route-line"><span class="dot dot--pickup"></span><div class="route-inputs__line"></div><span class="dot dot--drop"></span></div>' +
             '<div class="route-inputs__fields">' +
-              ui.field('Pickup location', 'pickup_address', { placeholder: 'e.g. PUMA ENERGY SENGABAY', required: true, value: 'PUMA ENERGY SENGABAY' }) +
-              ui.field('Destination', 'dropoff_address', { placeholder: 'e.g. MAFCO GATE', required: true }) +
+              ui.field({ label: 'Pickup', name: 'pickup_address', placeholder: 'Pickup location', required: true, value: 'PUMA ENERGY SENGABAY' }) +
+              ui.field({ label: 'Dropoff', name: 'dropoff_address', placeholder: 'Where to?', required: true }) +
             '</div>' +
           '</div>' +
-          ui.field('Your phone number', 'phone', { placeholder: '+265 999 000 000', required: true, value: (KBZ.app.session() && KBZ.app.session().profile && KBZ.app.session().profile.phone) || '' }) +
-          (!isRide ? ui.field('What are you sending?', 'notes', { type: 'textarea', placeholder: 'e.g. Documents, parcel, medicine' }) + ui.field('Parcel size', 'parcel_size', { type: 'select', options: ['Small', 'Medium', 'Large'] }) : '') +
+          '<div class="location-tools"><button type="button" class="btn btn--ghost btn--small" id="use-location">Use my location</button><small id="location-status" class="muted">' + (saved ? 'Location saved.' : 'Use location for pickup coordinates.') + '</small></div>' +
+        '</div>' +
+
+        '<div class="card booking-card">' +
+          '<div class="profile-card__head"><h3>Trip details</h3></div>' +
+          ui.field({ label: 'Phone number', name: 'phone', placeholder: '+265...', required: true, value: (KBZ.app.session() && KBZ.app.session().profile && KBZ.app.session().profile.phone) || '' }) +
+          (!isRide ? '<div class="form-grid">' + ui.field({ label: 'What are you sending?', name: 'notes', type: 'textarea', placeholder: 'e.g. documents, parcel' }) + ui.field({ label: 'Parcel size', name: 'parcel_size', type: 'select', options: ['Small', 'Medium', 'Large'] }) + '</div>' : '') +
+        '</div>' +
+
+        '<div class="card booking-card">' +
+          '<div class="profile-card__head"><h3>Price</h3><a class="link-arrow" href="#/prices">Fixed prices</a></div>' +
+          (!showPrice ? pricing.hiddenFareHtml(settings, 'ride') : '') +
           '<div class="price-mode">' +
-            '<label class="radio-row"><input type="radio" name="fare_mode" value="map"' + (mode !== 'fixed' ? ' checked' : '') + '><span><strong>Map / distance</strong><small>Interactive radius pricing (offline map)</small></span></label>' +
-            '<label class="radio-row"><input type="radio" name="fare_mode" value="fixed"' + (mode === 'fixed' ? ' checked' : '') + '><span><strong>Fixed route price</strong><small>Use admin-entered Sengabay routes</small></span></label>' +
+            '<label class="radio-row"><input type="radio" name="fare_mode" value="map"' + (mode !== 'fixed' ? ' checked' : '') + '><span><strong>Distance / map</strong><small>Set distance or use the radius map</small></span></label>' +
+            '<label class="radio-row"><input type="radio" name="fare_mode" value="fixed"' + (mode === 'fixed' ? ' checked' : '') + '><span><strong>Fixed route</strong><small>Use a saved Sengabay route</small></span></label>' +
           '</div>' +
           '<div id="map-pricing-block">' +
-            '<div class="zone-row">' + ui.field('Pickup zone', 'pickup_zone', { type: 'select', options: zoneOptions }) + ui.field('Destination zone', 'dropoff_zone', { type: 'select', options: zoneOptions }) + '</div>' +
+            '<div class="zone-row">' + ui.field({ label: 'Pickup zone', name: 'pickup_zone', type: 'select', options: zoneOptions }) + ui.field({ label: 'Destination zone', name: 'dropoff_zone', type: 'select', options: zoneOptions }) + '</div>' +
             '<div class="field"><span>Distance (km)</span><div style="display:flex;gap:10px;align-items:center">' +
               '<input class="input" type="range" name="distance_km" id="distance-km" min="0.5" max="30" step="0.5" value="3" style="flex:1">' +
               '<input class="input" type="number" id="distance-km-input" min="0.5" max="100" step="0.1" value="3" style="width:96px">' +
-            '</div><small class="muted">Set distance by slider or type it. Fare updates automatically.</small></div>' +
+            '</div><small class="muted">Slide or type distance. Fare updates automatically.</small></div>' +
             '<div class="map-card" id="map-card">' + priceMapSVG('Pickup', 'Dropoff', 3) + '</div>' +
-            '<p class="fineprint">Drag the distance slider to see the radius covered on the map. ' + (showPrice ? ('Rate: ' + ui.money(sset.price_per_km) + ' per km.') : '') + ' Future option: OpenStreetMap tiles can be added when internet map mode is enabled.</p>' +
+            '<p class="fineprint">' + (showPrice ? ('Rate: ' + ui.money(sset.price_per_km) + ' per km. ') : '') + 'Radius shows the distance on the offline map.</p>' +
           '</div>' +
           '<div id="fixed-pricing-block" style="display:none">' +
-            '<label class="field"><span>Fixed Sengabay route</span><select class="input" name="fixed_route" id="fixed-route">' + fixedOptions + '</select></label>' +
-            '<p class="fineprint"><a class="link-arrow" href="#/prices">View full fixed price list →</a></p>' +
+            '<label class="field"><span>Fixed route</span><select class="input" name="fixed_route" id="fixed-route">' + fixedOptions + '</select></label>' +
           '</div>' +
-          '<div class="location-tools"><button type="button" class="btn btn--ghost btn--small" id="use-location">Use my location</button><small id="location-status" class="muted">' + (readSavedLocation() ? 'Saved location available.' : 'Allow location to capture pickup coordinates.') + '</small></div>'
-        ) +
-        (showPrice ?
-          '<div class="fare-card" id="fare-card"><div><span id="fare-label">Estimated fare</span><strong id="fare-value">MK 0</strong></div><small class="muted" id="fare-note">' + ui.esc(sset.pricing_note || 'Final fare is confirmed by your rider.') + '</small></div>' :
-          pricing.hiddenFareHtml(settings, 'ride') + '<div class="fare-card fare-card--hidden" id="fare-card"><div><span>Fare</span><strong id="fare-value">Call / negotiate</strong></div><small class="muted" id="fare-note">Fixed list is available if you need a reference price.</small></div>') +
-        '<button class="btn btn--primary btn--block btn--large" type="submit">' + (isRide ? 'Request ride' : 'Request delivery') + '</button>' +
-        '<p class="fineprint">You can pay the rider in cash or with mobile money after the ' + (isRide ? 'ride' : 'delivery') + ' is confirmed. <a href="#/prices">Fixed price list</a></p>' +
+        '</div>' +
+
+        '<div class="booking-bottom">' +
+          '<div class="booking-fare-box" id="fare-notice"><small>Estimated fare</small><strong id="fare-output">' + (showPrice ? 'Calculating…' : 'Call / negotiate') + '</strong><small class="muted">' + (showPrice ? 'Final fare may be confirmed by rider.' : 'Use the fixed price list as reference.') + '</small></div>' +
+          '<button class="cta-black" type="submit">' + (isRide ? 'Request ride' : 'Request delivery') + '</button>' +
+          '<p class="fineprint" style="text-align:center;margin-top:10px">Cash or mobile money after confirmation. <a href="#/prices">View fixed price list</a></p>' +
+        '</div>' +
       '</form></div>';
   }
 
@@ -375,12 +397,14 @@
       var route = selectedRoute();
       var fare = mode === 'fixed' && route ? pricing.fixedRouteFare(route) : fareFor(zones, v.pickup_zone, v.dropoff_zone, km, settings);
       var label = mode === 'fixed' && route ? pricing.routeLabel(route) : ('Distance ' + km.toFixed(1) + ' km');
-      var el = document.getElementById('fare-value');
-      if (el) el.textContent = showPrice ? ui.money(fare) : 'Call / negotiate';
-      var fareLabel = document.getElementById('fare-label');
-      if (fareLabel) fareLabel.textContent = mode === 'fixed' && route ? 'Fixed route fare' : 'Estimated fare';
-      var note = document.getElementById('fare-note');
-      if (note && showPrice) note.textContent = mode === 'fixed' && route ? label : (label + ' · ' + ui.money((zones.filter(function(z){return z.id===v.dropoff_zone;})[0]||{}).per_km || pricing.normalizeSettings(settings).price_per_km) + '/km');
+      var notice = document.getElementById('fare-notice');
+      if (notice) {
+        if (!showPrice) {
+          notice.innerHTML = pricing.hiddenFareHtml(settings, 'ride');
+        } else {
+          notice.innerHTML = '<small>Estimated fare</small><strong>' + ui.money(fare) + '</strong><small class="muted">' + ui.esc(label) + (mode !== 'fixed' || !route ? ' · ' + ui.money((zones.filter(function(z){return z.id===v.dropoff_zone;})[0]||{}).per_km || pricing.normalizeSettings(settings).price_per_km) + '/km' : '') + '</small>';
+        }
+      }
       var map = document.getElementById('map-card');
       if (map) map.innerHTML = priceMapSVG(v.pickup_address || 'Pickup', (mode === 'fixed' && route ? route.to : v.dropoff_address) || 'Dropoff', km);
       return { fare: fare, km: km, route: route, mode: mode };
@@ -1088,64 +1112,6 @@
       '</svg>';
   }
 
-  function orderForm(kind, zones, settings, fixedPrices) {
-    var isRide = kind === 'ride';
-    var sset = pricing.normalizeSettings(settings);
-    var showPrice = pricing.ridePricesVisible(settings);
-    var mode = sset.pricing_mode || 'map';
-    var fixedOptions = '<option value="">Select fixed route (optional)</option>' +
-      fixedPrices.map(function (r) { return '<option value="' + ui.esc(r.id) + '">' + ui.esc(pricing.routeLabel(r)) + ' — ' + ui.money(r.price) + '</option>'; }).join('');
-    var zoneOptions = zones.map(function (z) { return { value: z.id, label: z.name }; });
-    return '<div class="page page--book">' +
-      '<div class="page-head"><a href="#/home" class="back-link">← Back</a>' +
-        '<h1>' + (isRide ? 'Book a ride' : 'Send a delivery') + '</h1>' +
-        '<p class="muted">' + (isRide ? 'A boda rider will pick you up in minutes.' : 'Tell us what to pick up and where to take it.') + '</p></div>' +
-      '<form id="book-form" class="book-form">' +
-        ui.card(
-          '<div class="route-inputs">' +
-            '<div class="route-line"><span class="dot dot--green"></span><div class="route-inputs__line"></div><span class="dot dot--lime"></span></div>' +
-            '<div class="route-inputs__fields">' +
-              ui.field('Pickup location', 'pickup_address', { placeholder: 'e.g. PUMA ENERGY SENGABAY', required: true, value: 'PUMA ENERGY SENGABAY' }) +
-              ui.field('Destination', 'dropoff_address', { placeholder: 'e.g. MAFCO GATE', required: true }) +
-            '</div>' +
-          '</div>' +
-          ui.field('Your phone number', 'phone', { placeholder: '+265 999 000 000', required: true, value: (KBZ.app.session() && KBZ.app.session().profile && KBZ.app.session().profile.phone) || '' }) +
-          (!isRide ? ui.field('What are you sending?', 'notes', { type: 'textarea', placeholder: 'e.g. Documents, parcel, medicine' }) + ui.field('Parcel size', 'parcel_size', { type: 'select', options: ['Small', 'Medium', 'Large'] }) : '') +
-          '<div class="price-mode">' +
-            '<label class="radio-row"><input type="radio" name="fare_mode" value="map"' + (mode !== 'fixed' ? ' checked' : '') + '><span><strong>Map / distance</strong><small>Interactive radius pricing (offline map)</small></span></label>' +
-            '<label class="radio-row"><input type="radio" name="fare_mode" value="fixed"' + (mode === 'fixed' ? ' checked' : '') + '><span><strong>Fixed route price</strong><small>Use admin-entered Sengabay routes</small></span></label>' +
-          '</div>' +
-          '<div id="map-pricing-block">' +
-            '<div class="zone-row">' + ui.field('Pickup zone', 'pickup_zone', { type: 'select', options: zoneOptions }) + ui.field('Destination zone', 'dropoff_zone', { type: 'select', options: zoneOptions }) + '</div>' +
-            '<div class="field"><span>Distance (km)</span><div style="display:flex;gap:10px;align-items:center">' +
-              '<input class="input" type="range" name="distance_km" id="distance-km" min="0.5" max="30" step="0.5" value="3" style="flex:1">' +
-              '<input class="input" type="number" id="distance-km-input" min="0.5" max="100" step="0.1" value="3" style="width:96px">' +
-            '</div><small class="muted">Set distance by slider or type it. Fare updates automatically.</small></div>' +
-            '<div class="map-card" id="map-card">' + priceMapSVG('Pickup', 'Dropoff', 3) + '</div>' +
-            '<p class="fineprint">Drag the distance slider to see the radius covered on the map. ' + (showPrice ? ('Rate: ' + ui.money(sset.price_per_km) + ' per km.') : '') + ' Future option: OpenStreetMap tiles can be added when internet map mode is enabled.</p>' +
-          '</div>' +
-          '<div id="fixed-pricing-block" style="display:none">' +
-            '<label class="field"><span>Fixed Sengabay route</span><select class="input" name="fixed_route" id="fixed-route">' + fixedOptions + '</select></label>' +
-            '<p class="fineprint"><a class="link-arrow" href="#/prices">View full fixed price list →</a></p>' +
-          '</div>' +
-          '<div class="location-tools"><button type="button" class="btn btn--ghost btn--small" id="use-location">Use my location</button><small id="location-status" class="muted">' + (readSavedLocation() ? 'Saved location available.' : 'Allow location to capture pickup coordinates.') + '</small></div>'
-        ) +
-        (showPrice ?
-          '<div class="fare-card" id="fare-card"><div><span id="fare-label">Estimated fare</span><strong id="fare-value">MK 0</strong></div><small class="muted" id="fare-note">' + ui.esc(sset.pricing_note || 'Final fare is confirmed by your rider.') + '</small></div>' :
-          pricing.hiddenFareHtml(settings, 'ride') + '<div class="fare-card fare-card--hidden" id="fare-card"><div><span>Fare</span><strong id="fare-value">Call / negotiate</strong></div><small class="muted" id="fare-note">Fixed list is available if you need a reference price.</small></div>') +
-        '<button class="btn btn--primary btn--block btn--large" type="submit">' + (isRide ? 'Request ride' : 'Request delivery') + '</button>' +
-        '<p class="fineprint">You can pay the rider in cash or with mobile money after the ' + (isRide ? 'ride' : 'delivery') + ' is confirmed. <a href="#/prices">Fixed price list</a></p>' +
-      '</form></div>';
-  }
-
-  function fareFor(zones, fromId, toId, distance, settings) {
-    var km = Math.max(0.5, Number(distance) || 1);
-    var sset = pricing.normalizeSettings(settings);
-    var to = zones.filter(function (z) { return z.id === toId; })[0];
-    var perKm = (to && Number(to.per_km)) || sset.price_per_km || 5000;
-    return Math.round(perKm * km);
-  }
-
   async function wireBooking(kind, zones, session, settings, fixedPrices) {
     var form = document.getElementById('book-form');
     if (!form) return;
@@ -1837,64 +1803,6 @@
       '<text x="'+(cx+10)+'" y="'+(cy+18)+'" font-size="10" fill="#082247">'+ui.esc(origin||'Pickup')+'</text>' +
       '<text x="'+Math.min(250,dx-10)+'" y="'+Math.max(14,dy-10)+'" font-size="10" fill="#082247">'+ui.esc(dest||'Dropoff')+'</text>' +
       '</svg>';
-  }
-
-  function orderForm(kind, zones, settings, fixedPrices) {
-    var isRide = kind === 'ride';
-    var sset = pricing.normalizeSettings(settings);
-    var showPrice = pricing.ridePricesVisible(settings);
-    var mode = sset.pricing_mode || 'map';
-    var fixedOptions = '<option value="">Select fixed route (optional)</option>' +
-      fixedPrices.map(function (r) { return '<option value="' + ui.esc(r.id) + '">' + ui.esc(pricing.routeLabel(r)) + ' — ' + ui.money(r.price) + '</option>'; }).join('');
-    var zoneOptions = zones.map(function (z) { return { value: z.id, label: z.name }; });
-    return '<div class="page page--book">' +
-      '<div class="page-head"><a href="#/home" class="back-link">← Back</a>' +
-        '<h1>' + (isRide ? 'Book a ride' : 'Send a delivery') + '</h1>' +
-        '<p class="muted">' + (isRide ? 'A boda rider will pick you up in minutes.' : 'Tell us what to pick up and where to take it.') + '</p></div>' +
-      '<form id="book-form" class="book-form">' +
-        ui.card(
-          '<div class="route-inputs">' +
-            '<div class="route-line"><span class="dot dot--green"></span><div class="route-inputs__line"></div><span class="dot dot--lime"></span></div>' +
-            '<div class="route-inputs__fields">' +
-              ui.field('Pickup location', 'pickup_address', { placeholder: 'e.g. PUMA ENERGY SENGABAY', required: true, value: 'PUMA ENERGY SENGABAY' }) +
-              ui.field('Destination', 'dropoff_address', { placeholder: 'e.g. MAFCO GATE', required: true }) +
-            '</div>' +
-          '</div>' +
-          ui.field('Your phone number', 'phone', { placeholder: '+265 999 000 000', required: true, value: (KBZ.app.session() && KBZ.app.session().profile && KBZ.app.session().profile.phone) || '' }) +
-          (!isRide ? ui.field('What are you sending?', 'notes', { type: 'textarea', placeholder: 'e.g. Documents, parcel, medicine' }) + ui.field('Parcel size', 'parcel_size', { type: 'select', options: ['Small', 'Medium', 'Large'] }) : '') +
-          '<div class="price-mode">' +
-            '<label class="radio-row"><input type="radio" name="fare_mode" value="map"' + (mode !== 'fixed' ? ' checked' : '') + '><span><strong>Map / distance</strong><small>Interactive radius pricing (offline map)</small></span></label>' +
-            '<label class="radio-row"><input type="radio" name="fare_mode" value="fixed"' + (mode === 'fixed' ? ' checked' : '') + '><span><strong>Fixed route price</strong><small>Use admin-entered Sengabay routes</small></span></label>' +
-          '</div>' +
-          '<div id="map-pricing-block">' +
-            '<div class="zone-row">' + ui.field('Pickup zone', 'pickup_zone', { type: 'select', options: zoneOptions }) + ui.field('Destination zone', 'dropoff_zone', { type: 'select', options: zoneOptions }) + '</div>' +
-            '<div class="field"><span>Distance (km)</span><div style="display:flex;gap:10px;align-items:center">' +
-              '<input class="input" type="range" name="distance_km" id="distance-km" min="0.5" max="30" step="0.5" value="3" style="flex:1">' +
-              '<input class="input" type="number" id="distance-km-input" min="0.5" max="100" step="0.1" value="3" style="width:96px">' +
-            '</div><small class="muted">Set distance by slider or type it. Fare updates automatically.</small></div>' +
-            '<div class="map-card" id="map-card">' + priceMapSVG('Pickup', 'Dropoff', 3) + '</div>' +
-            '<p class="fineprint">Drag the distance slider to see the radius covered on the map. ' + (showPrice ? ('Rate: ' + ui.money(sset.price_per_km) + ' per km.') : '') + ' Future option: OpenStreetMap tiles can be added when internet map mode is enabled.</p>' +
-          '</div>' +
-          '<div id="fixed-pricing-block" style="display:none">' +
-            '<label class="field"><span>Fixed Sengabay route</span><select class="input" name="fixed_route" id="fixed-route">' + fixedOptions + '</select></label>' +
-            '<p class="fineprint"><a class="link-arrow" href="#/prices">View full fixed price list →</a></p>' +
-          '</div>' +
-          '<div class="location-tools"><button type="button" class="btn btn--ghost btn--small" id="use-location">Use my location</button><small id="location-status" class="muted">' + (readSavedLocation() ? 'Saved location available.' : 'Allow location to capture pickup coordinates.') + '</small></div>'
-        ) +
-        (showPrice ?
-          '<div class="fare-card" id="fare-card"><div><span id="fare-label">Estimated fare</span><strong id="fare-value">MK 0</strong></div><small class="muted" id="fare-note">' + ui.esc(sset.pricing_note || 'Final fare is confirmed by your rider.') + '</small></div>' :
-          pricing.hiddenFareHtml(settings, 'ride') + '<div class="fare-card fare-card--hidden" id="fare-card"><div><span>Fare</span><strong id="fare-value">Call / negotiate</strong></div><small class="muted" id="fare-note">Fixed list is available if you need a reference price.</small></div>') +
-        '<button class="btn btn--primary btn--block btn--large" type="submit">' + (isRide ? 'Request ride' : 'Request delivery') + '</button>' +
-        '<p class="fineprint">You can pay the rider in cash or with mobile money after the ' + (isRide ? 'ride' : 'delivery') + ' is confirmed. <a href="#/prices">Fixed price list</a></p>' +
-      '</form></div>';
-  }
-
-  function fareFor(zones, fromId, toId, distance, settings) {
-    var km = Math.max(0.5, Number(distance) || 1);
-    var sset = pricing.normalizeSettings(settings);
-    var to = zones.filter(function (z) { return z.id === toId; })[0];
-    var perKm = (to && Number(to.per_km)) || sset.price_per_km || 5000;
-    return Math.round(perKm * km);
   }
 
   async function wireBooking(kind, zones, session, settings, fixedPrices) {
