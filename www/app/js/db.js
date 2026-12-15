@@ -352,7 +352,27 @@
 
   async function signIn(email, password, role) {
     var test = testAccountFor(email, password, role);
-    if (test && cfg.testMode !== false) startTestSession(test);
+    if (test && cfg.testMode !== false) {
+      startTestSession(test);
+      var d = readDemo();
+      d.demoEmail = test.email;
+      d.demoRole = test.role;
+      var profile = d.profiles.filter(function (p) {
+        return String(p.email || '').toLowerCase() === String(test.email).toLowerCase() && p.role === test.role;
+      })[0] || d.profiles.filter(function (p) { return String(p.email || '').toLowerCase() === String(test.email).toLowerCase(); })[0];
+      if (!profile) {
+        profile = { id: uid('usr'), role: test.role, full_name: test.label || test.role, phone: '', avatar_url: '', city: 'Salima', is_active: true, email: test.email, created_at: new Date().toISOString() };
+        d.profiles.push(profile);
+      } else {
+        profile.role = test.role;
+        profile.full_name = profile.full_name || test.label || test.role;
+        profile.email = test.email;
+      }
+      writeDemo(d);
+      var sess = { user: { id: profile.id, email: profile.email }, profile: profile, demo: true, testAccount: test };
+      cacheSession(sess);
+      return sess;
+    }
 
     if (demoMode()) {
       var d = readDemo();

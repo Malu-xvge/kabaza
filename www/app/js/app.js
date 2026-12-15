@@ -137,17 +137,23 @@
             '</div>' +
             (testModeOn && testAccounts.length ?
               '<div class="notice notice--info" style="margin-bottom:16px"><strong>Quick test access</strong>' +
-                '<div class="test-account-grid" style="margin-top:10px">' + testAccounts.map(function (a) {
-                  return '<button type="button" class="btn btn--ghost btn--small test-account-btn" data-test-role="' + ui.esc(a.role) + '">' +
-                    ui.esc(a.label || a.role) + '</button>';
-                }).join('') + '</div></div>' : '') +
+                '<p class="muted" style="margin:6px 0 10px">Tap a role to sign in instantly (test password: use the test account buttons).</p>' +
+                '<div class="test-account-grid">' + testAccounts.map(function (a) {
+                  return '<button type="button" class="btn btn--ghost btn--small test-account-btn" data-test-role="' + ui.esc(a.role) + '" style="text-align:left">' +
+                    '<strong style="display:block">' + ui.esc(a.label || a.role) + '</strong>' +
+                    '<small style="display:block;opacity:.8;font-weight:400">' + ui.esc(a.email) + '</small>' +
+                  '</button>';
+                }).join('') + '</div>' +
+                '<p class="fineprint" style="margin-top:8px">Password for all test accounts: <strong>1234</strong></p>' +
+              '</div>' : '') +
             '<form id="login-form" class="form-grid" style="grid-template-columns:1fr">' +
-              ui.field({ label: 'Email or phone', name: 'email', type: 'text', placeholder: 'you@example.com', required: true }) +
+              ui.field({ label: 'Email', name: 'email', type: 'text', placeholder: 'admin@kabaza.mw', required: true }) +
               ui.field({ label: 'Password', name: 'password', type: 'password', placeholder: 'Password', required: true }) +
               '<div class="form-actions" style="margin-top:4px"><button class="btn btn--primary btn--block" type="submit" id="login-submit">Sign in</button></div>' +
             '</form>' +
             '<p class="fineprint" style="margin-top:16px">Need an account? <a href="#/register" class="link-arrow">Create account</a></p>' +
             '<p class="fineprint"><a href="#/recover" class="link-arrow">Forgot password?</a></p>' +
+            '<p class="fineprint" style="margin-top:14px"><button type="button" id="reset-cache-btn" class="link-arrow" style="background:none;border:0;padding:0;cursor:pointer">Reset app data / clear cache</button></p>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -184,9 +190,41 @@
         var passInput = form.querySelector('[name="password"]');
         if (emailInput) emailInput.value = account.email;
         if (passInput) passInput.value = account.password;
-        // auto sign in
-        document.getElementById('login-submit').click();
+        var submitBtn = document.getElementById('login-submit');
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in...'; }
+        db.signIn(account.email, account.password, account.role).then(function (sess) {
+          if (!sess || !sess.profile) throw new Error('Could not sign in. Check your details and try again.');
+          session = sess;
+          if (db.cacheSession) db.cacheSession(sess);
+          var dest = sess.profile.role === 'admin' ? 'admin' : sess.profile.role === 'rider' ? 'rider' : 'home';
+          location.hash = '#/' + dest;
+          renderShell(dest);
+          ui.toast('Signed in', 'success');
+          maybePromptLocation();
+          router.resolve();
+        }).catch(function(err){
+          ui.toast(err.message || 'Could not sign in', 'error');
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Sign in'; }
+        });
       });
+    });
+
+    var resetBtn = document.getElementById('reset-cache-btn');
+    if (resetBtn) resetBtn.addEventListener('click', async function () {
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+        if (window.caches && caches.keys) {
+          var keys = await caches.keys();
+          await Promise.all(keys.map(function(k){ return caches.delete(k); }));
+        }
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          var regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(function(r){ return r.unregister(); }));
+        }
+      } catch (e) {}
+      location.href = location.pathname + '?fresh=' + Date.now() + '#/login';
+      location.reload();
     });
   }
   function guard(allowed) {
@@ -381,6 +419,15 @@
   async function boot() {
     if (booted) return;
     booted = true;
+    try {
+      var qp = new URLSearchParams(location.search || '');
+      if (qp.get('fresh') === '1') {
+        try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+        qp.delete('fresh');
+        var clean = location.pathname + (qp.toString() ? '?' + qp.toString() : '') + (location.hash || '#/login');
+        history.replaceState(null, '', clean);
+      }
+    } catch (e) {}
     try {
       // Render cached session immediately so the app never sits on the boot screen.
       var cached = (db.getCachedSession && db.getCachedSession()) || null;
