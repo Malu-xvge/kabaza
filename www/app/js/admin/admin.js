@@ -763,6 +763,29 @@
     });
   }
 
+  async function manage(ctx, session) {
+    main().innerHTML =
+      '<div class="page uber-page">' +
+        '<h1 class="uber-title">Manage</h1>' +
+        '<div class="card profile-card"><div class="settings-list">' +
+          ADMIN_MANAGE_LINKS().join('') +
+        '</div></div>' +
+      '</div>';
+  }
+  function ADMIN_MANAGE_LINKS() {
+    return [
+      { path: '#/admin/products', label: 'Products', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 7V6a6 6 0 1 1 12 0v1"/><path d="M3 7h18l-1 14H4L3 7z"/></svg>' },
+      { path: '#/admin/vendors', label: 'Vendors', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10l2-6h14l2 6"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>' },
+      { path: '#/admin/riders', label: 'Riders', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>' },
+      { path: '#/admin/users', label: 'Users', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 20v-1a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/></svg>' },
+      { path: '#/admin/zones', label: 'Zones & pricing', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.7"/></svg>' },
+      { path: '#/admin/ledger', label: 'Provenance', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10"/></svg>' },
+      { path: '#/admin/settings', label: 'Settings', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6H9.4L9 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h5.2l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4L18.9 13c.1-.3.1-.7.1-1z"/></svg>' }
+    ].map(function(x){
+      return '<a class="settings-row" href="' + x.path + '"><span class="settings-row__icon">' + x.icon + '</span><span>' + x.label + '</span><span class="settings-row__chev">›</span></a>';
+    });
+  }
+
   KBZ.admin = { manage: manage,
     dashboard: dashboard, products: products, vendors: vendors, orders: orders,
     orderDetail: orderDetail, riders: riders, users: users, zones: zones,

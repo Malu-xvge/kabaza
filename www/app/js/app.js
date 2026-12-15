@@ -122,6 +122,35 @@
   }
 
 
+
+  function renderShell(activeKey) {
+    var r = role();
+    var nav = NAV[r] || NAV.customer;
+    var profile = (session && session.profile) || {};
+    var app = document.getElementById('app');
+    app.innerHTML =
+      '<div class="app-shell">' +
+        '<header class="topbar">' +
+          '<a class="brand brand--dark topbar__brand" href="#/' + (r==='admin'?'admin':r==='rider'?'rider':'home') + '"><span class="brand__mark">K</span><span class="brand__word">KABAZA</span></a>' +
+          '<div class="topbar__right">' +
+            '<span class="role-pill">' + ui.esc(r) + '</span>' +
+            '<button class="avatar-btn" id="topbar-avatar" aria-label="Profile">' + ui.avatar(profile.full_name || profile.email || 'K', profile.avatar_url, 34) + '</button>' +
+          '</div>' +
+        '</header>' +
+        '<main id="main" class="main"></main>' +
+        '<nav class="bottom-nav" aria-label="Main navigation">' +
+          nav.map(function(item){
+            var isActive = item.key === activeKey;
+            return '<a class="bottom-nav__item ' + (isActive ? 'is-active' : '') + '" href="#/' + item.path + '">' +
+              '<span class="bottom-nav__icon">' + item.icon + '</span>' +
+              '<span class="bottom-nav__label">' + ui.esc(item.label) + '</span>' +
+            '</a>';
+          }).join('') +
+        '</nav>' +
+      '</div>';
+    var avatar = document.getElementById('topbar-avatar');
+    if (avatar) avatar.addEventListener('click', function(){ location.hash = '#/profile'; });
+  }
   function renderLogin() {
     var app = document.getElementById('app');
     var testAccounts = ((window.KBZ_CONFIG || {}).testAccounts || []);
