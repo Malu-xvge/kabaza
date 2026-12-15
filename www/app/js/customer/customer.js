@@ -294,7 +294,10 @@
           '</div>' +
           '<div id="map-pricing-block">' +
             '<div class="zone-row">' + ui.field('Pickup zone', 'pickup_zone', { type: 'select', options: zoneOptions }) + ui.field('Destination zone', 'dropoff_zone', { type: 'select', options: zoneOptions }) + '</div>' +
-            '<label class="field"><span>Distance (km): <strong id="distance-km-label">3.0</strong></span><input class="input" type="range" name="distance_km" id="distance-km" min="0.5" max="30" step="0.5" value="3"></label>' +
+            '<div class="field"><span>Distance (km)</span><div style="display:flex;gap:10px;align-items:center">' +
+              '<input class="input" type="range" name="distance_km" id="distance-km" min="0.5" max="30" step="0.5" value="3" style="flex:1">' +
+              '<input class="input" type="number" id="distance-km-input" min="0.5" max="100" step="0.1" value="3" style="width:96px">' +
+            '</div><small class="muted">Set distance by slider or type it. Fare updates automatically.</small></div>' +
             '<div class="map-card" id="map-card">' + priceMapSVG('Pickup', 'Dropoff', 3) + '</div>' +
             '<p class="fineprint">Drag the distance slider to see the radius covered on the map. ' + (showPrice ? ('Rate: ' + ui.money(sset.price_per_km) + ' per km.') : '') + ' Future option: OpenStreetMap tiles can be added when internet map mode is enabled.</p>' +
           '</div>' +
@@ -341,6 +344,8 @@
       var km = Math.max(0.5, Number(v.distance_km) || 1);
       var kmLabel = document.getElementById('distance-km-label');
       if (kmLabel) kmLabel.textContent = km.toFixed(1);
+      var kmInput = document.getElementById('distance-km-input');
+      if (kmInput && document.activeElement !== kmInput) kmInput.value = String(km);
       var route = selectedRoute();
       var fare = mode === 'fixed' && route ? pricing.fixedRouteFare(route) : fareFor(zones, v.pickup_zone, v.dropoff_zone, km, settings);
       var label = mode === 'fixed' && route ? pricing.routeLabel(route) : ('Distance ' + km.toFixed(1) + ' km');
@@ -355,7 +360,13 @@
       return { fare: fare, km: km, route: route, mode: mode };
     }
 
-    form.addEventListener('input', updateFare);
+    form.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'distance-km-input') {
+        var range = document.getElementById('distance-km');
+        if (range) range.value = e.target.value;
+      }
+      updateFare();
+    });
     form.addEventListener('change', function (e) {
       if (e.target && e.target.name === 'fixed_route') {
         var route = selectedRoute();

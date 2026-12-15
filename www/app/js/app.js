@@ -85,7 +85,7 @@
       KBZ.permissions.ensureLocation().then(function (res) {
         if (res && res.granted && typeof res.lat === 'number') {
           try { localStorage.setItem('kbz_last_location', JSON.stringify({ lat: res.lat, lng: res.lng, ts: Date.now() })); } catch (e) {}
-          // If rider/biker, persist location to profile record when online.
+          // If rider, persist location to profile record when online.
           if (session.profile && session.profile.role === 'rider' && db.getRiderByProfile) {
             db.getRiderByProfile(session.profile.id).then(function (r) {
               if (r && r.id) return db.updateRider(r.id, { lat: res.lat, lng: res.lng });
@@ -229,9 +229,8 @@
               var testAccounts = ((window.KBZ_CONFIG || {}).testAccounts || []).filter(function (a) { return a && a.email && a.password; });
               var testModeOn = (window.KBZ_CONFIG || {}).testMode !== false;
               if (testModeOn && testAccounts.length) {
-                return '<div class="notice notice--info"><strong>Test accounts (password 1234)</strong>' +
-                  '<p class="muted" style="margin:6px 0 10px">Use these to test every side of the app. Rider covers biker.</p>' +
-                  '<div class="test-account-grid">' + testAccounts.map(function (a) {
+                return '<div class="notice notice--info"><strong>Quick test access</strong>' +
+                  '<div class="test-account-grid" style="margin-top:10px">' + testAccounts.map(function (a) {
                     return '<button type="button" class="btn btn--ghost btn--small test-account-btn" data-test-role="' + ui.esc(a.role) + '">' +
                       ui.esc(a.label || a.role) + '</button>';
                   }).join('') + '</div></div>';
@@ -243,7 +242,7 @@
               ui.field('Password', 'password', { type: 'password', placeholder: '••••••••', required: true, value: db.isDemo() ? '1234' : '' }) +
               '<div class="role-choice">' +
                 '<label><input type="radio" name="role" value="customer" checked><span>Customer</span></label>' +
-                '<label><input type="radio" name="role" value="rider"><span>Rider / biker</span></label>' +
+                '<label><input type="radio" name="role" value="rider"><span>Rider</span></label>' +
                 '<label><input type="radio" name="role" value="admin"><span>Admin</span></label>' +
               '</div>' +
               '<button class="btn btn--primary btn--block" type="submit">Sign in</button>' +
@@ -473,37 +472,69 @@
     });
   }
 
+  function hideBoot() {
+    var boot = document.getElementById('boot');
+    if (!boot) return;
+    boot.style.opacity = '0';
+    boot.style.pointerEvents = 'none';
+    setTimeout(function () { if (boot && boot.parentNode) boot.style.display = 'none'; }, 180);
+  }
+
+  function showBootError(err) {
+    var boot = document.getElementById('boot');
+    var msg = (err && err.message) ? err.message : 'Could not start KABAZA.';
+    if (boot) {
+      boot.style.display = 'flex';
+      boot.style.opacity = '1';
+      boot.style.pointerEvents = 'auto';
+      boot.innerHTML = '<div class="brand"><span class="brand__mark">K</span><span class="brand__word" style="color:#fff">KABAZA</span></div>' +
+        '<p style="max-width:320px;text-align:center;line-height:1.5;opacity:.9">' + ui.esc(msg) + '</p>' +
+        '<button class="btn btn--primary" id="boot-retry" style="margin-top:8px">Retry</button>';
+      var btn = document.getElementById('boot-retry');
+      if (btn) btn.addEventListener('click', function () { location.reload(); });
+    } else {
+      var app = document.getElementById('app');
+      if (app) app.innerHTML = '<div style="padding:24px;font-family:system-ui"><h2>KABAZA could not start</h2><p>' + ui.esc(msg) + '</p><button onclick="location.reload()">Retry</button></div>';
+    }
+  }
+
   async function boot() {
     if (booted) return;
     booted = true;
-    document.getElementById('boot').style.display = 'none';
-    await db.init();
-    session = await db.getSession();
-    registerRoutes();
+    try {
+      await db.init();
+      session = await db.getSession();
+      registerRoutes();
 
-    db.subscribe('orders', function () {
-      var p = String(location.hash || '');
-      if (p.indexOf('orders') > -1 || p.indexOf('rider') > -1 || p.indexOf('admin') > -1) {
+      db.subscribe('orders', function () {
+        var p = String(location.hash || '');
+        if (p.indexOf('orders') > -1 || p.indexOf('rider') > -1 || p.indexOf('admin') > -1) {
+          router.resolve();
+        }
+      });
+
+      if (!session) {
+        location.hash = '#/login';
+        renderLogin();
+      } else {
+        if (!location.hash || location.hash === '#/') {
+          location.hash = '#/' + (session.profile.role === 'admin' ? 'admin' : session.profile.role === 'rider' ? 'rider' : 'home');
+        }
         router.resolve();
       }
-    });
 
-    KBZ.payments.resumePending().catch(function (e) {
-      console.warn('Pending payment check skipped', e);
-    });
+      hideBoot();
 
-    // Trigger Android's runtime location dialog once in the APK, after login.
-    // A refusal is not fatal: the app still works, but maps cannot pinpoint.
-    maybePromptLocation();
-
-    if (!session) {
-      location.hash = '#/login';
-      renderLogin();
-    } else {
-      if (!location.hash || location.hash === '#/') {
-        location.hash = '#/' + (session.profile.role === 'admin' ? 'admin' : session.profile.role === 'rider' ? 'rider' : 'home');
-      }
-      router.resolve();
+      // Non-critical work after first paint.
+      setTimeout(function () {
+        KBZ.payments.resumePending().catch(function (e) {
+          console.warn('Pending payment check skipped', e);
+        });
+        maybePromptLocation();
+      }, 150);
+    } catch (err) {
+      console.error('[KABAZA] boot failed', err);
+      showBootError(err);
     }
   }
 

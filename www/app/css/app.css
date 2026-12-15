@@ -57,7 +57,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .back-link { color: var(--green-700); font-weight: 700; font-size: .85rem; display: inline-block; margin-bottom: 8px; }
 
 /* ---------- boot ---------- */
-#boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--green-950); color: #fff; z-index: 999; gap: 14px; }
+#boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--green-950); color: #fff; z-index: 999; gap: 14px; transition: opacity .18s ease; }
 #boot .brand__mark { width: 60px; height: 60px; font-size: 2rem; }
 #boot p { opacity: .6; font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; }
 
