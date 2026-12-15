@@ -314,9 +314,49 @@
     if (booted) return;
     booted = true;
     try {
-      await db.init();
-      session = await db.getSession();
+      // Render cached session immediately so the app never sits on the boot screen.
+      var cached = (db.getCachedSession && db.getCachedSession()) || null;
       registerRoutes();
+      if (cached && cached.profile) {
+        session = cached;
+        var dest = (session.profile.role === 'admin' ? 'admin' : session.profile.role === 'rider' ? 'rider' : 'home');
+        if (!location.hash || location.hash === '#/' || location.hash === '#/login') location.hash = '#/' + dest;
+        router.resolve();
+        hideBoot();
+      } else {
+        location.hash = '#/login';
+        renderLogin();
+        hideBoot();
+      }
+
+      // Finish auth/network in background with timeout protection.
+      var initP = Promise.race([
+        db.init(),
+        new Promise(function(resolve){ setTimeout(function(){ resolve({ timeout: true }); }, 6000); })
+      ]).catch(function(e){ console.warn('[KABAZA] init issue', e); return { error: e }; });
+
+      initP.then(function(){
+        return Promise.race([
+          db.getSession(),
+          new Promise(function(resolve){ setTimeout(function(){ resolve(session); }, 6000); })
+        ]);
+      }).then(function (fresh) {
+        if (fresh && fresh.profile) {
+          session = fresh;
+          if (db.cacheSession) db.cacheSession(fresh);
+          var p = String(location.hash || '');
+          if (!p || p === '#/' || p === '#/login') {
+            location.hash = '#/' + (session.profile.role === 'admin' ? 'admin' : session.profile.role === 'rider' ? 'rider' : 'home');
+          }
+          router.resolve();
+        } else if (!cached) {
+          location.hash = '#/login';
+          renderLogin();
+        }
+      }).catch(function (e) {
+        console.warn('[KABAZA] background session refresh failed', e);
+        if (!session) { location.hash = '#/login'; renderLogin(); }
+      });
 
       db.subscribe('orders', function () {
         var p = String(location.hash || '');
@@ -325,25 +365,13 @@
         }
       });
 
-      if (!session) {
-        location.hash = '#/login';
-        renderLogin();
-      } else {
-        if (!location.hash || location.hash === '#/') {
-          location.hash = '#/' + (session.profile.role === 'admin' ? 'admin' : session.profile.role === 'rider' ? 'rider' : 'home');
-        }
-        router.resolve();
-      }
-
-      hideBoot();
-
       // Non-critical work after first paint.
       setTimeout(function () {
         KBZ.payments.resumePending().catch(function (e) {
           console.warn('Pending payment check skipped', e);
         });
         maybePromptLocation();
-      }, 150);
+      }, 250);
     } catch (err) {
       console.error('[KABAZA] boot failed', err);
       showBootError(err);

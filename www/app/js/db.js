@@ -263,10 +263,41 @@
   function activeTestAccount() { return testOverride; }
 
   // ---------------------------------------------------------------------- auth
+  var SESSION_CACHE_KEY = 'kbz_session_cache_v1';
+  function cacheSession(sess) {
+    try {
+      if (!sess || !sess.profile) { localStorage.removeItem(SESSION_CACHE_KEY); return; }
+      localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({
+        user: { id: sess.user && sess.user.id, email: sess.user && sess.user.email },
+        profile: sess.profile,
+        demo: !!sess.demo,
+        ts: Date.now()
+      }));
+    } catch (e) {}
+  }
+  function getCachedSession() {
+    try {
+      var raw = localStorage.getItem(SESSION_CACHE_KEY);
+      if (!raw) return null;
+      var v = JSON.parse(raw);
+      if (v && v.profile && v.profile.role) return v;
+    } catch (e) {}
+    return null;
+  }
+  function clearCachedSession() { try { localStorage.removeItem(SESSION_CACHE_KEY); } catch (e) {} }
+
+  function withTimeout(promise, ms, fallback) {
+    var timer;
+    return Promise.race([
+      Promise.resolve(promise).catch(function(){ return fallback; }),
+      new Promise(function(resolve){ timer = setTimeout(function(){ resolve(fallback); }, ms); })
+    ]).then(function(v){ clearTimeout(timer); return v; }, function(){ clearTimeout(timer); return fallback; });
+  }
+
   async function getSession() {
     if (demoMode()) {
       var d = readDemo();
-      if (!d.demoEmail) return null;
+      if (!d.demoEmail) { clearCachedSession(); return null; }
       var profile = d.profiles.filter(function (p) {
         return String(p.email || '').toLowerCase() === String(d.demoEmail).toLowerCase();
       })[0];
@@ -279,14 +310,28 @@
         d.profiles.push(profile);
         writeDemo(d);
       }
-      return { user: { id: profile.id, email: profile.email }, profile: profile, demo: true };
+      var sess = { user: { id: profile.id, email: profile.email }, profile: profile, demo: true };
+      cacheSession(sess);
+      return sess;
     }
     var c = needSb();
-    var result = await c.auth.getSession();
-    var session = result.data && result.data.session;
-    if (!session || !session.user) return null;
-    var profile = await getProfile(session.user.id).catch(function () { return null; });
-    return { user: session.user, profile: profile, demo: false };
+    var result = await withTimeout(c.auth.getSession(), 5000, null);
+    var session = result && result.data && result.data.session;
+    if (!session || !session.user) {
+      // Network slow/unavailable: use cached session so app still opens.
+      var cachedFallback = getCachedSession();
+      if (cachedFallback && cachedFallback.profile) return cachedFallback;
+      return null;
+    }
+    var profile = await withTimeout(getProfile(session.user.id), 5000, null);
+    if (!profile) {
+      var cached = getCachedSession();
+      if (cached && cached.user && cached.user.id === session.user.id) profile = cached.profile;
+    }
+    if (!profile) profile = { id: session.user.id, email: session.user.email, role: 'customer', full_name: session.user.email || 'KABAZA User', phone: '', city: 'Salima' };
+    var sess2 = { user: session.user, profile: profile, demo: false };
+    cacheSession(sess2);
+    return sess2;
   }
 
   async function signIn(email, password, role) {
@@ -362,6 +407,7 @@
       writeDemo(d);
       clearTestSession();
       clearLocalAuth();
+      clearCachedSession();
       return;
     }
     var c = needSb();
@@ -378,6 +424,7 @@
     } finally {
       clearLocalAuth();
       clearTestSession();
+      clearCachedSession();
       client = null; // force a clean client on the next boot
     }
   }

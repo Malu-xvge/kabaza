@@ -170,20 +170,25 @@
 
   // ------------------------------------------------------------------- home
   async function home(ctx, session) {
-    var orders = await db.listOrders({ customerId: session.user.id });
-    var active = orders.filter(function (o) {
-      return ['pending', 'accepted', 'arriving', 'picked_up', 'in_transit'].indexOf(o.status) > -1;
-    })[0];
-    var settings = await db.getSettings();
-    var fixedPrices = await db.listFixedPrices();
+    // Render instantly with cached/default data, then refresh in background.
+    var cachedProducts = [];
+    try { cachedProducts = JSON.parse(localStorage.getItem('kbz_cache_products') || '[]') || []; } catch(e) {}
+    var settings = {};
+    try { settings = JSON.parse(localStorage.getItem('kbz_cache_settings') || '{}') || {}; } catch(e) {}
+    var fixedPrices = [];
+    try { fixedPrices = JSON.parse(localStorage.getItem('kbz_cache_fixed_prices') || '[]') || []; } catch(e) {}
     if (!fixedPrices.length && pricing.DEFAULT_ROUTES) fixedPrices = pricing.DEFAULT_ROUTES;
-    var name = (session.profile.full_name || 'there').split(' ')[0];
-    var showRidePrices = pricing.ridePricesVisible(settings);
-    var showProductPrices = pricing.productPricesVisible(settings);
     var loc = readSavedLocation();
-    var suggestions = fixedPrices.slice(0,3);
 
-    main().innerHTML =
+    function renderHome(state) {
+      var showRidePrices = pricing.ridePricesVisible(state.settings);
+      var showProductPrices = pricing.productPricesVisible(state.settings);
+      var suggestions = (state.fixedPrices || []).slice(0,3);
+      var active = (state.orders || []).filter(function (o) {
+        return ['pending', 'accepted', 'arriving', 'picked_up', 'in_transit'].indexOf(o.status) > -1;
+      })[0];
+
+      main().innerHTML =
       '<div class="page uber-page">' +
         '<div class="home-hero-map" aria-hidden="true">' +
           '<div class="home-hero-map__grid"></div>' +
@@ -200,7 +205,7 @@
             '<span class="search-hero__pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:16px;height:16px"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg> Now</span>' +
           '</button>' +
         '</div>' +
-        (!showRidePrices ? pricing.hiddenFareHtml(settings, 'ride') : '') +
+        (!showRidePrices ? pricing.hiddenFareHtml(state.settings, 'ride') : '') +
         '<div class="suggest-list">' +
           '<button class="suggest-row" data-go="ride">' +
             '<span class="suggest-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></span>' +
@@ -213,43 +218,54 @@
             '</button>';
           }).join('') +
         '</div>' +
-
         (active ? '<div style="margin-top:18px">' + activeOrderCard(active) + '</div>' : '') +
-
         '<h2 class="section-title">Suggestions</h2>' +
         '<div class="service-shortcuts">' +
-          shortcut('ride','Ride','🏍') +
-          shortcut('delivery','Delivery','📦') +
-          shortcut('shop/food','Food','🍛') +
-          shortcut('shop/grocery','Groceries','🛒') +
+          shortcut('ride','Ride','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M8 14l2-3 4-1 2 3"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg>') +
+          shortcut('delivery','Delivery','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7v-5z"/><circle cx="8" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg>') +
+          shortcut('shop/food','Food','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3v7"/><path d="M10 3v7"/><path d="M4 3v4a3 3 0 0 0 6 0V3"/><path d="M17 3v18"/><path d="M17 3a3 3 0 0 1 3 3v4h-3"/></svg>') +
+          shortcut('shop/grocery','Groceries','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8z"/></svg>') +
         '</div>' +
         '<div class="chip-row" style="margin-top:10px">' +
           '<a class="pill-chip" href="#/shop/alcohol">Drinks 18+</a>' +
           '<a class="pill-chip" href="#/shop">Shop all</a>' +
           '<a class="pill-chip" href="#/prices">Fixed prices</a>' +
         '</div>' +
-
         '<h2 class="section-title">Popular products</h2>' +
         (!showProductPrices ? '<p class="muted" style="margin:-6px 0 10px"><a href="#/prices">View fixed price list</a> · product prices are hidden right now.</p>' : '') +
-        '<div class="carousel" id="popular-products">' + ui.loading('Loading products…') + '</div>' +
-
+        '<div class="carousel" id="popular-products">' + ((state.products && state.products.length) ? state.products.slice(0,8).map(function (p) { return productCard(p, { showPrice: showProductPrices }); }).join('') : '<div class="muted">Loading products…</div>') + '</div>' +
         '<div class="promo-card"><div><h3>Move around Salima</h3><p>Rides, deliveries and shopping in one place. Pay cash or mobile money.</p></div><div class="promo-card__art">K</div></div>' +
       '</div>';
 
-    document.getElementById('home-search').addEventListener('click', function(){ router.go('ride'); });
-    ui.on(main(), 'click', '[data-go]', function (e, btn) { router.go(btn.getAttribute('data-go')); });
-    ui.on(main(), 'click', '[data-route]', function (e, btn) {
-      try { localStorage.setItem('kbz_selected_route', btn.getAttribute('data-route')); } catch(err) {}
-      router.go('ride');
-    });
+      document.getElementById('home-search').addEventListener('click', function(){ router.go('ride'); });
+      ui.on(main(), 'click', '[data-go]', function (e, btn) { router.go(btn.getAttribute('data-go')); });
+      ui.on(main(), 'click', '[data-route]', function (e, btn) {
+        try { localStorage.setItem('kbz_selected_route', btn.getAttribute('data-route')); } catch(err) {}
+        router.go('ride');
+      });
+      wireProducts();
+      renderFloatingCart();
+    }
 
-    var products = await db.listProducts({ activeOnly: true });
-    var el = document.getElementById('popular-products');
-    if (el) el.innerHTML = products.slice(0, 8).map(function (p) { return productCard(p, { showPrice: showProductPrices }); }).join('') || ui.empty('No products yet', 'Check back soon.');
-    wireProducts();
-    renderFloatingCart();
+    var state = { orders: [], settings: settings, fixedPrices: fixedPrices, products: cachedProducts };
+    renderHome(state);
+
+    Promise.all([
+      db.listOrders({ customerId: session.user.id }).catch(function(){ return []; }),
+      db.getSettings().catch(function(){ return settings || {}; }),
+      db.listFixedPrices().catch(function(){ return fixedPrices || []; }),
+      db.listProducts({ activeOnly: true }).catch(function(){ return cachedProducts || []; })
+    ]).then(function (res) {
+      state.orders = res[0] || [];
+      state.settings = res[1] || settings || {};
+      state.fixedPrices = (res[2] && res[2].length ? res[2] : (pricing.DEFAULT_ROUTES || fixedPrices || []));
+      state.products = res[3] || [];
+      try { localStorage.setItem('kbz_cache_settings', JSON.stringify(state.settings)); } catch(e) {}
+      try { localStorage.setItem('kbz_cache_fixed_prices', JSON.stringify(state.fixedPrices)); } catch(e) {}
+      try { localStorage.setItem('kbz_cache_products', JSON.stringify((state.products||[]).slice(0,20))); } catch(e) {}
+      renderHome(state);
+    }).catch(function(e){ console.warn('home refresh failed', e); });
   }
-
 
   function renderFloatingCart() {
     var existing = document.getElementById('floating-cart');
