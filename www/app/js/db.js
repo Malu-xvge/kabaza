@@ -403,6 +403,43 @@
     return unwrap(await needSb().from('profiles').select('*').eq('id', id).maybeSingle());
   }
 
+  async function saveAvatar(file, userId) {
+    if (!file) throw new Error('No file selected');
+    // Demo/local mode: store as data URL so it works offline and in demo.
+    if (demoMode() || !isLive()) {
+      var dataUrl = await new Promise(function(resolve, reject){
+        var reader = new FileReader();
+        reader.onload = function(){ resolve(String(reader.result||'')); };
+        reader.onerror = function(){ reject(new Error('Could not read image')); };
+        reader.readAsDataURL(file);
+      });
+      await updateProfile(userId, { avatar_url: dataUrl });
+      return dataUrl;
+    }
+    // Live Supabase storage (best effort)
+    try {
+      var ext = (file.name || 'jpg').split('.').pop() || 'jpg';
+      var path = 'avatars/' + userId + '-' + Date.now() + '.' + ext;
+      var up = await needSb().storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
+      if (up.error) throw up.error;
+      var pub = needSb().storage.from('avatars').getPublicUrl(path);
+      var url = (pub && pub.data && pub.data.publicUrl) || '';
+      if (!url) throw new Error('No public URL');
+      await updateProfile(userId, { avatar_url: url });
+      return url;
+    } catch (e) {
+      // fallback to data URL
+      var dataUrl2 = await new Promise(function(resolve, reject){
+        var reader = new FileReader();
+        reader.onload = function(){ resolve(String(reader.result||'')); };
+        reader.onerror = function(){ reject(new Error('Could not read image')); };
+        reader.readAsDataURL(file);
+      });
+      await updateProfile(userId, { avatar_url: dataUrl2 });
+      return dataUrl2;
+    }
+  }
+
   async function updateProfile(id, patch) {
     if (demoMode()) {
       var d = readDemo();

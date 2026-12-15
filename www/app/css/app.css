@@ -657,3 +657,50 @@ textarea.input { resize: vertical; }
 .route-option { display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--line); }
 .route-option:last-child { border-bottom:0; }
 .route-option input { width:18px; height:18px; }
+
+/* ===== Profile (Uber-like) ===== */
+.profile-hero--uber { padding: 8px 0 20px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.avatar-upload { position: relative; width: 72px; height: 72px; border-radius: 999px; cursor: pointer; flex: 0 0 auto; display:block; }
+.avatar-upload .avatar, .avatar-upload img { width:72px; height:72px; border-radius:999px; object-fit:cover; display:block; }
+.avatar-upload__badge { position:absolute; right:-2px; bottom:-2px; background:#000; color:#fff; font-size:10px; font-weight:700; padding:4px 7px; border-radius:999px; border:2px solid #fff; line-height:1; }
+.profile-card { margin-bottom: 14px; }
+.profile-card__head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.profile-card__head h3 { margin:0; font-size:18px; }
+.profile-logout-wrap { margin: 18px 0 8px; }
+.btn--danger { color:#B83A2D; border-color:#F0D4D2; background:#fff; }
+.btn--danger:hover { background:#FFF7F6; }
+.settings-row { text-decoration:none; }
+.settings-row__chev { font-size:20px; line-height:1; }
+
+/* Make screens calmer / more Uber-like */
+.page-head h1, .uber-title { letter-spacing:-0.03em; }
+.card { box-shadow:none; }
+.btn--ghost { background:#fff; }
+.topbar--uber { background:#fff; }
+.search-hero { border:0; }
+.service-shortcuts .shortcut { box-shadow:none; }
+.notice--info { background:#F6F6F6; border:1px solid #EAEAEA; color:#222; }
+.pill { border-radius:999px; }
+
+/* Fix modal on desktop */
+@media (min-width: 700px) {
+  .modal-overlay { align-items:center; padding:20px; }
+  .modal { border-radius:20px; }
+}
+
+
+/* Uber-home polish */
+.uber-title { font-size: 34px; font-weight: 700; margin: 6px 0 18px; }
+.search-hero { min-height:52px; box-shadow:none; }
+.search-hero__text { font-size:20px; font-weight:500; color:#545454; }
+.suggest-row__icon { background:#F3F3F3; }
+.section-title { font-size:20px; margin: 28px 0 14px; }
+.shortcut { background:#F3F3F3; border-radius:14px; min-height:96px; }
+.shortcut__icon { font-size:30px; }
+.shortcut__label { font-size:14px; font-weight:500; }
+.promo-card { border:1px solid #EFEFEF; box-shadow:none; }
+.activity-card { text-decoration:none; color:inherit; }
+.activity-card:hover { background:#FAFAFA; }
+.filter-pills .pill-chip { text-decoration:none; }
+.profile-hero__meta h2 { font-size:28px; font-weight:700; }
+.profile-page .card { border-radius:18px; }

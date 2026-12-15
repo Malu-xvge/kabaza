@@ -718,27 +718,49 @@
   }
 
   async function profile(ctx, session) {
-    var p = session.profile;
+    var p = session.profile || {};
     var demo = KBZ.app && KBZ.app.isDemo && KBZ.app.isDemo();
     main().innerHTML =
-      '<div class="page uber-page">' +
+      '<div class="page uber-page profile-page">' +
         '<h1 class="uber-title">My Profile</h1>' +
-        '<div class="profile-hero">' + ui.avatar(p.full_name, p.avatar_url, 64) +
-          '<div class="profile-hero__meta"><h2>' + ui.esc(p.full_name || 'Admin') + '</h2>' +
-            '<p>' + ui.esc(p.phone || p.email || '') + '</p>' +
-            (demo ? '<div style="margin-top:8px"><span class="demo-chip">DEMO</span></div>' : '') +
-          '</div></div>' +
-        ui.card('<div class="settings-list">' +
+        '<div class="profile-hero profile-hero--uber">' +
+          '<label class="avatar-upload" title="Change photo">' + ui.avatar(p.full_name, p.avatar_url, 72) +
+            '<input type="file" id="avatar-input" accept="image/*" style="display:none">' +
+            '<span class="avatar-upload__badge">Edit</span>' +
+          '</label>' +
+          '<div class="profile-hero__meta"><h2>' + ui.esc(p.full_name || 'Admin') + '</h2><p>' + ui.esc(p.phone || p.email || '') + '</p></div>' +
+        '</div>' +
+        '<div class="card profile-card"><div class="profile-card__head"><h3>Personal details</h3></div>' +
+          '<form id="profile-form" class="form-grid">' +
+            ui.field({ label: 'Full name', name: 'full_name', value: p.full_name || '', required: true }) +
+            ui.field({ label: 'Phone number', name: 'phone', value: p.phone || '', placeholder: '+265...' }) +
+            ui.field({ label: 'City', name: 'city', value: p.city || 'Salima' }) +
+            '<div class="form-actions"><button class="btn btn--primary" type="submit">Save changes</button></div>' +
+          '</form></div>' +
+        '<div class="card profile-card"><div class="settings-list">' +
           '<a class="settings-row" href="#/admin/manage"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>Manage</span><span class="settings-row__chev">›</span></a>' +
           '<a class="settings-row" href="#/admin/settings"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6H9.4L9 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h5.2l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4L18.9 13c.1-.3.1-.7.1-1z"/></svg></span><span>Settings</span><span class="settings-row__chev">›</span></a>' +
-          (demo ? '<button class="settings-row" id="switch-role-btn" type="button"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3l4 4-4 4"/><path d="M20 7H9"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h11"/></svg></span><span>Switch role</span><span class="settings-row__chev">›</span></button>' : '') +
-          '<button class="settings-row settings-row--danger" id="signout-btn" type="button"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span>Sign out</span><span class="settings-row__chev">›</span></button>' +
-        '</div>') +
+          (demo ? '<button class="settings-row" id="switch-role-btn" type="button"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3l4 4-4 4"/><path d="M20 7H9"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h11"/></svg></span><span>Switch role (demo)</span><span class="settings-row__chev">›</span></button>' : '') +
+        '</div></div>' +
+        '<div class="profile-logout-wrap"><button class="btn btn--ghost btn--danger btn--block" id="signout-btn" type="button">Log out</button></div>' +
       '</div>';
     var sr = document.getElementById('switch-role-btn');
-    if (sr && KBZ.app && KBZ.app.switchRole) sr.addEventListener('click', KBZ.app.switchRole);
+    if (sr && KBZ.app && KBZ.app.switchRole) sr.addEventListener('click', function(e){ e.preventDefault(); KBZ.app.switchRole(); });
     var so = document.getElementById('signout-btn');
-    if (so && KBZ.app && KBZ.app.signOut) so.addEventListener('click', KBZ.app.signOut);
+    if (so && KBZ.app && KBZ.app.signOut) so.addEventListener('click', function(e){ e.preventDefault(); KBZ.app.signOut(); });
+    var avatarInput = document.getElementById('avatar-input');
+    if (avatarInput) avatarInput.addEventListener('change', async function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try { ui.toast('Uploading photo...'); var url = await db.saveAvatar(file, session.user.id); session.profile = Object.assign({}, session.profile, { avatar_url: url }); ui.toast('Profile photo updated', 'success'); profile(ctx, session); }
+      catch (err) { ui.toast(err.message || 'Could not upload photo', 'error'); }
+    });
+    document.getElementById('profile-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var v = ui.formValues(e.target);
+      try { await db.updateProfile(session.user.id, v); session.profile = Object.assign({}, session.profile, v); ui.toast('Profile saved', 'success'); profile(ctx, session); }
+      catch (err) { ui.toast(err.message || 'Could not save profile', 'error'); }
+    });
   }
 
   KBZ.admin = { manage: manage,
