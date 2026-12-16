@@ -10,30 +10,30 @@
   var booted = false;
 
   var ICONS = {
-    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.8V21h13V9.8"/></svg>',
-    services: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
-    activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
-    profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>',
-    earnings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v10H3z"/><path d="M7 12h.01M17 12h.01"/><path d="M12 10v4"/></svg>',
-    manage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="16" cy="12" r="1.5" fill="currentColor"/><circle cx="10" cy="18" r="1.5" fill="currentColor"/></svg>'
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.8V21h13V9.8"/></svg>',
+    services: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+    profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>',
+    earnings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v10H3z"/><path d="M7 12h.01M17 12h.01"/><path d="M12 10v4"/></svg>',
+    manage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="10" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>'
   };
 
   var NAV = {
     customer: [
       { key: 'home', path: 'home', label: 'Home', icon: ICONS.home, match: ['home'] },
-      { key: 'services', path: 'services', label: 'Services', icon: ICONS.services, match: ['services', 'ride', 'delivery', 'shop', 'cart', 'checkout', 'prices', 'price-check'] },
+      { key: 'services', path: 'services', label: 'Services', icon: ICONS.services, match: ['services', 'ride', 'delivery', 'shop', 'product', 'cart', 'checkout', 'prices', 'price-check'] },
       { key: 'activity', path: 'activity', label: 'Activity', icon: ICONS.activity, match: ['activity', 'orders'] },
       { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
     ],
     rider: [
       { key: 'home', path: 'rider', label: 'Home', icon: ICONS.home, match: ['rider'] },
-      { key: 'earnings', path: 'rider/earnings', label: 'Earnings', icon: ICONS.earnings, match: ['rider/earnings'] },
+      { key: 'services', path: 'rider/earnings', label: 'Services', icon: ICONS.services, match: ['rider/earnings'] },
       { key: 'activity', path: 'activity', label: 'Activity', icon: ICONS.activity, match: ['activity', 'orders'] },
       { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
     ],
     admin: [
       { key: 'home', path: 'admin', label: 'Home', icon: ICONS.home, match: ['admin'] },
-      { key: 'manage', path: 'admin/manage', label: 'Manage', icon: ICONS.manage, match: ['admin/manage', 'admin/products', 'admin/vendors', 'admin/riders', 'admin/users', 'admin/zones', 'admin/ledger', 'admin/settings'] },
+      { key: 'services', path: 'admin/manage', label: 'Services', icon: ICONS.manage, match: ['admin/manage', 'admin/products', 'admin/vendors', 'admin/riders', 'admin/users', 'admin/zones', 'admin/ledger', 'admin/settings'] },
       { key: 'activity', path: 'admin/orders', label: 'Activity', icon: ICONS.activity, match: ['admin/orders', 'activity', 'orders'] },
       { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
     ]
@@ -42,7 +42,7 @@
   var ADMIN_MANAGE = [
     { path: 'admin/products', label: 'Products' },
     { path: 'admin/vendors', label: 'Vendors' },
-    { path: 'admin/riders', label: 'Riders' },
+    { path: 'admin/riders', label: 'Bikers' },
     { path: 'admin/users', label: 'Users' },
     { path: 'admin/zones', label: 'Zones & pricing' },
     { path: 'admin/ledger', label: 'Provenance' },
@@ -51,6 +51,30 @@
 
   function role() {
     return (session && session.profile && session.profile.role) || 'customer';
+  }
+
+  function roleLabel() {
+    var r = role();
+    return r === 'rider' ? 'Biker' : r.charAt(0).toUpperCase() + r.slice(1);
+  }
+
+  // Hide the floating tab bar while the soft keyboard is open.
+  function watchKeyboard() {
+    var editable = 'input, textarea, select, [contenteditable="true"]';
+    function sync(e) {
+      var target = (e && e.target) || document.activeElement;
+      var open = Boolean(target && target.matches && target.matches(editable));
+      document.body.classList.toggle('keyboard-open', open);
+    }
+    document.addEventListener('focusin', sync);
+    document.addEventListener('focus', sync, true);
+    document.addEventListener('focusout', function () { setTimeout(function () { sync(); }, 50); });
+    if (window.visualViewport && window.visualViewport.addEventListener) {
+      window.visualViewport.addEventListener('resize', function () {
+        var open = document.activeElement && document.activeElement.matches && document.activeElement.matches(editable);
+        document.body.classList.toggle('keyboard-open', Boolean(open) && window.visualViewport.height < window.innerHeight * 0.72);
+      });
+    }
   }
 
   // A feature script can occasionally fail to load on a mobile network. Fail
@@ -123,35 +147,60 @@
 
 
 
-  function renderShell(activeKey) {
+  function renderShell(activeKey, options) {
+    options = options || {};
+    var flow = Boolean(options.flow);
     var r = role();
     var nav = NAV[r] || NAV.customer;
     var profile = (session && session.profile) || {};
+    var path = String(location.hash || '').replace(/^#\/?/, '');
     var app = document.getElementById('app');
+    var sidebar = '';
+    if (r === 'admin' && !flow) {
+      sidebar =
+        '<aside class="sidebar sidebar--rail">' +
+          '<div class="sidebar__label">KABAZA operations</div>' +
+          nav.map(function (item) {
+            var on = path === item.path || path.indexOf(item.path + '/') === 0;
+            return '<a class="nav-item ' + (on ? 'is-active' : '') + '" href="#/' + item.path + '">' +
+              '<span class="nav-item__icon">' + item.icon + '</span><span>' + ui.esc(item.label) + '</span></a>';
+          }).join('') +
+          '<div class="sidebar__section">Manage</div>' +
+          ADMIN_MANAGE.map(function (item) {
+            var on = path === item.path || path.indexOf(item.path + '/') === 0;
+            return '<a class="nav-item nav-item--sub ' + (on ? 'is-active' : '') + '" href="#/' + item.path + '">' + ui.esc(item.label) + '</a>';
+          }).join('') +
+          '<div class="sidebar__foot"><button class="nav-item nav-item--danger" id="sidebar-signout">Sign out</button></div>' +
+        '</aside>';
+    }
     app.innerHTML =
       '<div class="app-shell app-shell--' + ui.esc(r) + '">' +
-        '<header class="topbar">' +
-          '<a class="brand brand--dark topbar__brand" href="#/' + (r==='admin'?'admin':r==='rider'?'rider':'home') + '"><span class="brand__mark">K</span><span class="brand__word">KABAZA</span></a>' +
-          '<div class="topbar__right">' +
-            '<span class="role-pill">' + ui.esc(r) + '</span>' +
-            '<button class="avatar-btn" id="topbar-avatar" aria-label="Open profile">' + ui.avatar(profile.full_name || profile.email || 'K', profile.avatar_url, 36) + '</button>' +
-          '</div>' +
-        '</header>' +
-        '<div class="app-body">' +
-          '<main id="main" class="main main--uber"></main>' +
+        (flow ? '' :
+          '<header class="topbar">' +
+            '<a class="brand topbar__brand" href="#/' + (r === 'admin' ? 'admin' : r === 'rider' ? 'rider' : 'home') + '"><span class="brand__mark">K</span><span class="brand__word">KABAZA</span></a>' +
+            '<div class="topbar__right">' +
+              '<span class="role-pill">' + ui.esc(roleLabel()) + '</span>' +
+              '<button class="avatar-btn" id="topbar-avatar" aria-label="Open profile">' + ui.avatar(profile.full_name || profile.email || 'K', profile.avatar_url, 36) + '</button>' +
+            '</div>' +
+          '</header>') +
+        '<div class="app-body">' + sidebar +
+          '<main id="main" class="main main--uber ' + (flow ? 'main--flow' : '') + '"></main>' +
         '</div>' +
-        '<nav class="bottom-nav bottom-nav--uber" aria-label="Main navigation">' +
-          nav.map(function(item){
-            var isActive = item.key === activeKey;
-            return '<a class="bottom-nav__item ' + (isActive ? 'is-active' : '') + '" href="#/' + item.path + '">' +
-              '<span class="bottom-nav__icon">' + item.icon + '</span>' +
-              '<span class="bottom-nav__label">' + ui.esc(item.label) + '</span>' +
-            '</a>';
-          }).join('') +
-        '</nav>' +
+        (flow ? '' :
+          '<nav class="bottom-nav bottom-nav--uber" aria-label="Main navigation">' +
+            nav.map(function (item) {
+              var isActive = item.key === activeKey;
+              return '<a class="bottom-nav__item ' + (isActive ? 'is-active' : '') + '" href="#/' + item.path + '">' +
+                '<span class="bottom-nav__icon">' + item.icon + '</span>' +
+                '<span class="bottom-nav__label">' + ui.esc(item.label) + '</span>' +
+              '</a>';
+            }).join('') +
+          '</nav>') +
       '</div>';
     var avatar = document.getElementById('topbar-avatar');
-    if (avatar) avatar.addEventListener('click', function(){ location.hash = '#/profile'; });
+    if (avatar) avatar.addEventListener('click', function () { location.hash = '#/profile'; });
+    var signout = document.getElementById('sidebar-signout');
+    if (signout) signout.addEventListener('click', doSignOut);
   }
   function renderLogin() {
     var app = document.getElementById('app');
@@ -167,24 +216,24 @@
               '<p class="muted">Rides, deliveries and shopping in Salima.</p>' +
             '</div>' +
             (testModeOn && testAccounts.length ?
-              '<div class="notice notice--info" style="margin-bottom:16px"><strong>Quick test access</strong>' +
-                '<p class="muted" style="margin:6px 0 10px">Tap a role to sign in instantly (test password: use the test account buttons).</p>' +
+              '<div class="notice notice--info"><strong>Quick test access</strong>' +
+                '<p class="muted">Tap a role to sign in instantly.</p>' +
                 '<div class="test-account-grid">' + testAccounts.map(function (a) {
-                  return '<button type="button" class="btn btn--ghost btn--small test-account-btn" data-test-role="' + ui.esc(a.role) + '" style="text-align:left">' +
-                    '<strong style="display:block">' + ui.esc(a.label || a.role) + '</strong>' +
-                    '<small style="display:block;opacity:.8;font-weight:400">' + ui.esc(a.email) + '</small>' +
+                  return '<button type="button" class="btn btn--ghost btn--small test-account-btn" data-test-role="' + ui.esc(a.role) + '">' +
+                    '<strong class="test-account-btn__label">' + ui.esc(a.label || a.role) + '</strong>' +
+                    '<small class="test-account-btn__sub">' + ui.esc(a.email) + '</small>' +
                   '</button>';
                 }).join('') + '</div>' +
 
               '</div>' : '') +
-            '<form id="login-form" class="form-grid" style="grid-template-columns:1fr">' +
+            '<form id="login-form" class="form-grid form-grid--single">' +
               ui.field({ label: 'Email', name: 'email', type: 'text', placeholder: 'admin@kabaza.mw', required: true }) +
               ui.field({ label: 'Password', name: 'password', type: 'password', placeholder: 'Password', required: true }) +
-              '<div class="form-actions" style="margin-top:4px"><button class="btn btn--primary btn--block" type="submit" id="login-submit">Sign in</button></div>' +
+              '<div class="form-actions"><button class="btn btn--primary btn--block" type="submit" id="login-submit">Sign in</button></div>' +
             '</form>' +
-            '<p class="fineprint" style="margin-top:16px">Need an account? <a href="#/register" class="link-arrow">Create account</a></p>' +
+            '<p class="fineprint">Need an account? <a href="#/register" class="link-arrow">Create account</a></p>' +
             '<p class="fineprint"><a href="#/recover" class="link-arrow">Forgot password?</a></p>' +
-            '<p class="fineprint" style="margin-top:14px"><button type="button" id="reset-cache-btn" class="link-arrow" style="background:none;border:0;padding:0;cursor:pointer">Reset app data / clear cache</button></p>' +
+            '<p class="fineprint"><button type="button" id="reset-cache-btn" class="link-button">Reset app data / clear cache</button></p>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -218,9 +267,7 @@
         var account = testAccounts.filter(function (a) { return a.role === role; })[0];
         if (!account) return;
         var emailInput = form.querySelector('[name="email"]');
-        var passInput = form.querySelector('[name="password"]');
         if (emailInput) emailInput.value = account.email;
-        if (passInput) passInput.value = account.password;
         var submitBtn = document.getElementById('login-submit');
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in...'; }
         db.signIn(account.email, account.password, account.role).then(function (sess) {
@@ -302,12 +349,12 @@
     });
     router.add('ride', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('services');
+      renderShell('services', { flow: true });
       await callView('customer', 'ride', ctx);
     });
     router.add('delivery', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('services');
+      renderShell('services', { flow: true });
       await callView('customer', 'delivery', ctx);
     });
     router.add('shop', async function (ctx) {
@@ -320,19 +367,24 @@
       renderShell('services');
       await callView('customer', 'shop', ctx);
     });
+    router.add('product/:id', async function (ctx) {
+      if (!guard(['customer'])) return;
+      renderShell('services', { flow: true });
+      await callView('customer', 'productDetail', ctx);
+    });
     router.add('price-check', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('services');
+      renderShell('services', { flow: true });
       await callView('customer', 'priceCheck', ctx);
     });
     router.add('cart', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('services');
+      renderShell('services', { flow: true });
       await callView('customer', 'cart', ctx);
     });
     router.add('checkout', async function (ctx) {
       if (!guard(['customer'])) return;
-      renderShell('services');
+      renderShell('services', { flow: true });
       await callView('customer', 'checkout', ctx);
     });
     router.add('prices', async function (ctx) {
@@ -347,7 +399,7 @@
     });
     router.add('orders/:id', async function (ctx) {
       if (!guard(['customer', 'rider', 'admin'])) return;
-      renderShell(role() === 'admin' ? 'admin/orders' : role() === 'rider' ? 'activity' : 'activity');
+      renderShell('activity', { flow: true });
       if (role() === 'admin') await callView('admin', 'orderDetail', ctx);
       else await callView('customer', 'orderDetail', ctx);
     });
@@ -441,20 +493,21 @@
       boot.style.display = 'flex';
       boot.style.opacity = '1';
       boot.style.pointerEvents = 'auto';
-      boot.innerHTML = '<div class="brand"><span class="brand__mark">K</span><span class="brand__word" style="color:#fff">KABAZA</span></div>' +
-        '<p style="max-width:320px;text-align:center;line-height:1.5;opacity:.9">' + ui.esc(msg) + '</p>' +
-        '<button class="btn btn--primary" id="boot-retry" style="margin-top:8px">Retry</button>';
+      boot.innerHTML = '<div class="brand"><span class="brand__mark">K</span><span class="brand__word">KABAZA</span></div>' +
+        '<p class="boot-error__msg">' + ui.esc(msg) + '</p>' +
+        '<button class="btn btn--primary" id="boot-retry">Retry</button>';
       var btn = document.getElementById('boot-retry');
       if (btn) btn.addEventListener('click', function () { location.reload(); });
     } else {
       var app = document.getElementById('app');
-      if (app) app.innerHTML = '<div style="padding:24px;font-family:system-ui"><h2>KABAZA could not start</h2><p>' + ui.esc(msg) + '</p><button onclick="location.reload()">Retry</button></div>';
+      if (app) app.innerHTML = '<div class="boot-fatal"><h2>KABAZA could not start</h2><p>' + ui.esc(msg) + '</p><button class="btn btn--primary" onclick="location.reload()">Retry</button></div>';
     }
   }
 
   async function boot() {
     if (booted) return;
     booted = true;
+    watchKeyboard();
     try {
       var qp = new URLSearchParams(location.search || '');
       if (qp.get('fresh') === '1') {
@@ -533,7 +586,7 @@
     var choice = await ui.modal('Switch role',
       '<p class="muted">Choose which side of KABAZA you want to test.</p>',
       '<button class="btn btn--ghost" data-action="customer">Customer</button>' +
-      '<button class="btn btn--ghost" data-action="rider">Rider</button>' +
+      '<button class="btn btn--ghost" data-action="rider">Biker</button>' +
       '<button class="btn btn--primary" data-action="admin">Admin</button>'
     );
     if (!choice) return;
@@ -545,7 +598,7 @@
       location.hash = '#/' + dest;
       renderShell(dest);
       router.resolve();
-      ui.toast('Switched to ' + choice, 'success');
+      ui.toast('Switched to ' + (choice === 'rider' ? 'Biker' : choice === 'admin' ? 'Admin' : 'Customer'), 'success');
     } catch (e) {
       ui.toast(e.message || 'Could not switch role', 'error');
     }

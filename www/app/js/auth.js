@@ -81,7 +81,7 @@
     var current = opts.step || 0;
     var progress = steps
       ? '<div class="auth-progress"><span>Step ' + (current + 1) + ' of ' + steps + '</span>' +
-        '<div class="auth-progress__track"><i style="width:' +
+        '<div class="auth-progress__track"><i class="auth-progress__bar" style="width:' +
         Math.round(((current + 1) / steps) * 100) + '%"></i></div></div>'
       : '';
     return '<div class="auth-page"><div class="auth-card">' +
@@ -92,7 +92,7 @@
       (opts.error ? '<div class="notice notice--warn">' + ui.esc(opts.error) + '</div>' : '') +
       (opts.body || '') +
       '<p class="auth-foot">Need help? Call ' + ui.esc((window.KBZ_CONFIG || {}).supportPhone || '+265 123 456 789') +
-      ' · <a href="../terms.html" target="_blank" rel="noopener">Terms</a> · ' +
+      ' | <a href="../terms.html" target="_blank" rel="noopener">Terms</a> | ' +
       '<a href="../privacy.html" target="_blank" rel="noopener">Privacy</a></p>' +
       '</div></div>';
   }
@@ -128,11 +128,11 @@
       mount(shell({
         steps: 6, step: 0,
         title: 'Welcome to KABAZA',
-        subtitle: 'One phone number is all you need to start. We confirm it with a code sent by SMS or WhatsApp — no Gmail account required.',
+        subtitle: 'One phone number is all you need to start. We confirm it with a code sent by SMS or WhatsApp. No Gmail account required.',
         body: '<div class="auth-points">' +
-          '<div>📱 <span><b>Phone-first</b><small>Your number is your KABAZA identity.</small></span></div>' +
-          '<div>🔐 <span><b>Verified & secure</b><small>A one-time code protects your account.</small></span></div>' +
-          '<div>🏍 <span><b>Passengers only here</b><small>Riders join through our separate onboarding.</small></span></div>' +
+          '<div> <span><b>Phone-first</b><small>Your number is your KABAZA identity.</small></span></div>' +
+          '<div> <span><b>Verified & secure</b><small>A one-time code protects your account.</small></span></div>' +
+          '<div> <span><b>Passengers only here</b><small>Bikers join through our separate onboarding.</small></span></div>' +
           '</div>' +
           '<button class="btn btn--primary btn--block" id="auth-start">Create my account</button>' +
           '<a class="auth-link" href="#/login">I already have an account</a>'
@@ -145,15 +145,15 @@
       mount(shell({
         steps: 6, step: 1,
         title: 'Your mobile number',
-        subtitle: 'This is how your rider contacts you and how we send your verification code.',
+        subtitle: 'This is how your Biker contacts you and how we send your verification code.',
         body: '<form id="phone-form">' +
           ui.field('Mobile number', 'phone', {
             type: 'tel', required: true, value: s.phone || '',
             placeholder: '0999 123 456'
           }) +
-          '<p class="fineprint">Malawi numbers only. Use 0999… or +265 999…</p>' +
+          '<p class="fineprint">Malawi numbers only. Use 0999 123 456 or +265 999 123 456.</p>' +
           '<button class="btn btn--primary btn--block" type="submit">Send me a code</button>' +
-          '</form><button class="auth-back" id="auth-back">← Back</button>',
+          '</form><button class="auth-back" id="auth-back"> Back</button>',
         error: s.error
       }));
       document.getElementById('phone-form').onsubmit = async function (e) {
@@ -162,7 +162,7 @@
         var phone = normalizePhone(values.phone);
         if (!phone) { showError('Enter a valid Malawian number, e.g. 0999 123 456.'); return; }
         var btn = e.target.querySelector('button[type="submit"]');
-        btn.disabled = true; btn.textContent = 'Sending…';
+        btn.disabled = true; btn.textContent = 'Sending...';
         try {
           var result = await api('/api/auth/otp/request', { phone: phone, purpose: 'register' });
           s.phone = phone;
@@ -191,7 +191,7 @@
           '</form>' +
           '<div class="auth-resend"><button class="link-button" id="resend-code" disabled>Resend code</button>' +
           '<span id="resend-note"></span></div>' +
-          '<button class="auth-back" id="auth-back">← Change number</button>',
+          '<button class="auth-back" id="auth-back"> Change number</button>',
         error: s.error
       }));
       var resendBtn = document.getElementById('resend-code');
@@ -206,7 +206,7 @@
         var code = String(ui.formValues(e.target).code || '').replace(/\D/g, '');
         if (code.length !== 6) { showError('Enter all 6 digits of the code.'); return; }
         var btn = e.target.querySelector('button[type="submit"]');
-        btn.disabled = true; btn.textContent = 'Checking…';
+        btn.disabled = true; btn.textContent = 'Checking';
         try {
           var result = await api('/api/auth/otp/verify', { phone: s.phone, purpose: 'register', code: code });
           s.token = result.verificationToken;
@@ -242,12 +242,12 @@
         body: '<form id="details-form">' +
           ui.field('Full name *', 'fullName', { required: true, value: s.details.fullName || '', placeholder: 'Chisomo Banda' }) +
           ui.field('Email address (optional)', 'email', { type: 'email', value: s.details.email || '', placeholder: 'you@example.com' }) +
-          '<p class="fineprint">No email? No problem — your phone number works on its own.</p>' +
+          '<p class="fineprint">No email? No problem. Your phone number works on its own.' +
           ui.field('Password *', 'password', { type: 'password', required: true, placeholder: 'At least 8 characters' }) +
           ui.field('Confirm password *', 'confirm', { type: 'password', required: true, placeholder: 'Repeat your password' }) +
           ui.field('Town / area', 'city', { value: s.details.city || 'Salima' }) +
           '<button class="btn btn--primary btn--block" type="submit">Continue</button>' +
-          '</form><button class="auth-back" id="auth-back">← Back</button>',
+          '</form><button class="auth-back" id="auth-back"> Back</button>',
         error: s.error
       }));
       document.getElementById('details-form').onsubmit = function (e) {
@@ -268,16 +268,16 @@
       mount(shell({
         steps: 6, step: 4,
         title: 'Add a photo (optional)',
-        subtitle: 'A clear face photo helps your rider find you at the pickup point. You can skip this and add one later in your profile.',
+        subtitle: 'A clear face photo helps your Biker find you at the pickup point. You can skip this and add one later in your profile.',
         body: '<div class="auth-photo">' +
           (s.photoDataUrl ? '<img src="' + ui.esc(s.photoDataUrl) + '" alt="Profile preview">' :
-            '<div class="auth-photo__empty">📷<small>No photo selected</small></div>') +
+            '<div class="auth-photo__empty"><small>No photo selected</small></div>') +
           '<label class="btn btn--ghost btn--block" for="photo-input">Choose a photo</label>' +
           '<input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>' +
           (s.photoDataUrl ? '<button class="link-button" id="remove-photo">Remove photo</button>' : '') +
           '</div>' +
           '<button class="btn btn--primary btn--block" id="photo-next">' + (s.photoDataUrl ? 'Continue with photo' : 'Skip for now') + '</button>' +
-          '<button class="auth-back" id="auth-back">← Back</button>',
+          '<button class="auth-back" id="auth-back"> Back</button>',
         error: s.error
       }));
       document.getElementById('photo-input').onchange = function (e) {
@@ -312,7 +312,7 @@
         '<span>I accept the <a href="../terms.html" target="_blank" rel="noopener">Terms & Conditions</a>.</span></label>' +
         '<label class="check-row"><input type="checkbox" name="privacy" id="accept-privacy">' +
         '<span>I have read the <a href="../privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>' +
-        '<p class="fineprint">We never ask ordinary passengers for a national ID or passport. Riders have a separate verification process.</p>' +
+        '<p class="fineprint">We never ask ordinary passengers for a national ID or passport. Bikers have a separate verification process.</p>' +
         '<button class="btn btn--primary btn--block" id="finish-register">Create my account</button>',
       error: s.error
     }));
@@ -323,7 +323,7 @@
         return;
       }
       var btn = e.target;
-      btn.disabled = true; btn.textContent = 'Creating account…';
+      btn.disabled = true; btn.textContent = 'Creating account';
       try {
         var result = await api('/api/auth/register', {
           phone: s.phone,
@@ -365,7 +365,7 @@
         body: '<form id="recover-phone">' +
           ui.field('Mobile number', 'phone', { type: 'tel', required: true, value: s.phone || '', placeholder: '0999 123 456' }) +
           '<button class="btn btn--primary btn--block" type="submit">Send code</button>' +
-          '</form><a class="auth-link" href="#/login">← Back to sign in</a>',
+          '</form><a class="auth-link" href="#/login"> Back to sign in</a>',
         error: s.error
       }));
       document.getElementById('recover-phone').onsubmit = async function (e) {
@@ -373,7 +373,7 @@
         var phone = normalizePhone(ui.formValues(e.target).phone);
         if (!phone) { showError('Enter a valid Malawian number.'); return; }
         var btn = e.target.querySelector('button[type="submit"]');
-        btn.disabled = true; btn.textContent = 'Sending…';
+        btn.disabled = true; btn.textContent = 'Sending';
         try {
           await api('/api/auth/otp/request', { phone: phone, purpose: 'reset' });
           s.phone = phone;
@@ -397,7 +397,7 @@
           ui.field('New password', 'password', { type: 'password', required: true, placeholder: 'At least 8 characters' }) +
           ui.field('Confirm new password', 'confirm', { type: 'password', required: true }) +
           '<button class="btn btn--primary btn--block" type="submit">Update password</button>' +
-          '</form><button class="auth-back" id="auth-back">← Change number</button>',
+          '</form><button class="auth-back" id="auth-back"> Change number</button>',
         error: s.error
       }));
       document.getElementById('reset-form').onsubmit = async function (e) {
@@ -408,7 +408,7 @@
         if (String(v.password).length < 8) { showError('Your password needs at least 8 characters.'); return; }
         if (v.password !== v.confirm) { showError('The two passwords do not match.'); return; }
         var btn = e.target.querySelector('button[type="submit"]');
-        btn.disabled = true; btn.textContent = 'Updating…';
+        btn.disabled = true; btn.textContent = 'Updating';
         try {
           var verified = await api('/api/auth/otp/verify', { phone: s.phone, purpose: 'reset', code: code });
           await api('/api/auth/reset-password', {

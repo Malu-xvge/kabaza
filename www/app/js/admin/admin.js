@@ -7,6 +7,16 @@
   var db = KBZ.db;
   var router = KBZ.router;
 
+  var ICONS = {
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
+    power: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.8l6.5-.9L12 3z"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    location: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'
+  };
+
   function main() { return document.getElementById('main'); }
 
   function page(title, subtitle, actions, body) {
@@ -18,9 +28,20 @@
 
   function table(headers, rows, emptyText) {
     if (!rows.length) return ui.empty(emptyText || 'Nothing to show', '');
-    return '<div class="table-wrap"><table class="table"><thead><tr>' +
+    // rows are already HTML <tr> strings; add data-label attributes for mobile cards
+    var labeled = rows.map(function(row){
+      var i = 0;
+      return row.replace(/<(td|th)([^>]*)>/g, function(m, tag, attrs){
+        var label = headers[i] || '';
+        i++;
+        attrs = attrs || '';
+        if (/data-label=/.test(attrs)) return m;
+        return '<' + tag + attrs + ' data-label="' + ui.esc(label) + '">';
+      });
+    });
+    return '<div class="table-wrap"><table class="table table--stack"><thead><tr>' +
       headers.map(function (h) { return '<th>' + ui.esc(h) + '</th>'; }).join('') +
-      '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+      '</tr></thead><tbody>' + labeled.join('') + '</tbody></table></div>';
   }
 
   // --------------------------------------------------------------- dashboard
@@ -48,7 +69,7 @@
       '<div class="kpi-grid">' +
         '<div class="kpi"><span>Orders today</span><strong>' + today.length + '</strong><small>' + activeOrders.length + ' active now</small></div>' +
         '<div class="kpi"><span>Revenue (paid)</span><strong>' + ui.money(revenue) + '</strong><small>' + payments.length + ' transactions</small></div>' +
-        '<div class="kpi"><span>Active riders</span><strong>' + riders.filter(function (r) { return r.is_online; }).length + '</strong><small>of ' + riders.length + ' registered</small></div>' +
+        '<div class="kpi"><span>Active bikers</span><strong>' + riders.filter(function (r) { return r.is_online; }).length + '</strong><small>of ' + riders.length + ' registered</small></div>' +
         '<div class="kpi"><span>Products</span><strong>' + products.length + '</strong><small>' + partnerCount + ' partner-sourced</small></div>' +
       '</div>' +
 
@@ -71,13 +92,13 @@
           ui.section('Team', 'Accounts') +
           '<div class="compact-list">' +
             '<div class="compact-row"><span>Admins</span><strong>' + users.filter(function (u) { return u.role === 'admin'; }).length + '</strong></div>' +
-            '<div class="compact-row"><span>Riders</span><strong>' + users.filter(function (u) { return u.role === 'rider'; }).length + '</strong></div>' +
+            '<div class="compact-row"><span>Bikers</span><strong>' + users.filter(function (u) { return u.role === 'rider'; }).length + '</strong></div>' +
             '<div class="compact-row"><span>Customers</span><strong>' + users.filter(function (u) { return u.role === 'customer'; }).length + '</strong></div>' +
           '</div>' +
         '</div>' +
       '</div>' +
 
-      '<div class="notice notice--info">⛓ Every order is written to a hash-chained provenance ledger. ' +
+      '<div class="notice notice--info">Every order is written to a hash-chained provenance ledger. ' +
         '<a href="#/admin/ledger">View ledger →</a></div>'
     );
   }
@@ -117,11 +138,14 @@
     }
 
     function wireRows() {
-      ui.on(ui.qs('#products-table'), 'click', '[data-edit-product]', async function (e, btn) {
+      var tableEl = ui.qs('#products-table');
+      if (!tableEl || tableEl.dataset.wired === '1') return;
+      tableEl.dataset.wired = '1';
+      ui.on(tableEl, 'click', '[data-edit-product]', async function (e, btn) {
         var p = products.filter(function (x) { return x.id === btn.getAttribute('data-edit-product'); })[0];
         if (p) { await productForm(p, categories, vendors, session); products(ctx, session); }
       });
-      ui.on(ui.qs('#products-table'), 'click', '[data-toggle-product]', async function (e, btn) {
+      ui.on(tableEl, 'click', '[data-toggle-product]', async function (e, btn) {
         var p = products.filter(function (x) { return x.id === btn.getAttribute('data-toggle-product'); })[0];
         if (!p) return;
         await db.saveProduct(Object.assign({}, p, { is_active: !p.is_active }));
@@ -133,7 +157,19 @@
         ui.toast('Product updated', 'success');
         products(ctx, session);
       });
-      ui.on(ui.qs('#products-table'), 'click', '[data-delete-product]', async function (e, btn) {
+      ui.on(tableEl, 'click', '[data-feature-product]', async function (e, btn) {
+        var p = products.filter(function (x) { return x.id === btn.getAttribute('data-feature-product'); })[0];
+        if (!p) return;
+        if (db.featuredColumnAvailable && !(await db.featuredColumnAvailable()) && !p.is_featured) {
+          ui.toast('Best sellers are unavailable until the database migration is applied.', 'error');
+          return;
+        }
+        var next = !p.is_featured;
+        await db.saveProduct(Object.assign({}, p, { is_featured: next, featured_rank: next ? (p.featured_rank || 99) : p.featured_rank }));
+        ui.toast(next ? 'Marked as best seller' : 'Removed from best sellers', 'success');
+        products(ctx, session);
+      });
+      ui.on(tableEl, 'click', '[data-delete-product]', async function (e, btn) {
         var id = btn.getAttribute('data-delete-product');
         if (await ui.confirm('Delete product?', 'This cannot be undone.', 'Delete')) {
           await db.deleteProduct(id);
@@ -156,21 +192,23 @@
   }
 
   function productsTable(list, categories, filter) {
-    return table(['Product', 'Category', 'Source', 'Price', 'Stock', 'Status', 'Actions'],
+    return table(['Product', 'Category', 'Source', 'Price', 'Stock', 'Status', 'Best seller', 'Actions'],
       list.map(function (p) {
         var cat = categories.filter(function (c) { return c.id === p.category_id; })[0];
+        var featured = Boolean(p.is_featured);
         return '<tr>' +
           '<td><strong>' + ui.esc(p.name) + '</strong><br><small class="muted">' + ui.esc(p.sku || '') + '</small>' +
-            (p.age_restricted ? ' ' + ui.ageBadge() : '') + '</td>' +
+            (p.age_restricted ? ' ' + ui.ageBadge() : '') + (featured ? ' <span class="pill pill--neutral">Best seller</span>' : '') + '</td>' +
           '<td>' + ui.esc(cat ? cat.name : '—') + '</td>' +
           '<td>' + ui.sourceBadge(p) + '</td>' +
           '<td>' + ui.money(p.price) + '</td>' +
           '<td>' + (p.source === 'kabaza' ? '<span class="' + (Number(p.stock_qty) < 10 ? 'danger-text' : '') + '">' + Number(p.stock_qty) + '</span>' : '—') + '</td>' +
           '<td>' + ui.statusPill(p.is_active ? 'online' : 'offline') + '</td>' +
+          '<td><button class="icon-btn' + (featured ? ' is-on' : '') + '" data-feature-product="' + ui.esc(p.id) + '" title="' + (featured ? 'Remove from best sellers' : 'Make best seller') + '" aria-label="' + (featured ? 'Remove from best sellers' : 'Make best seller') + '">' + ICONS.star + '</button></td>' +
           '<td class="actions-cell">' +
-            '<button class="icon-btn" data-edit-product="' + ui.esc(p.id) + '" title="Edit">✎</button>' +
-            '<button class="icon-btn" data-toggle-product="' + ui.esc(p.id) + '" title="Activate / deactivate">◉</button>' +
-            '<button class="icon-btn icon-btn--danger" data-delete-product="' + ui.esc(p.id) + '" title="Delete">×</button>' +
+            '<button class="icon-btn" data-edit-product="' + ui.esc(p.id) + '" title="Edit">' + ICONS.edit + '</button>' +
+            '<button class="icon-btn" data-toggle-product="' + ui.esc(p.id) + '" title="Activate / deactivate">' + ICONS.power + '</button>' +
+            '<button class="icon-btn icon-btn--danger" data-delete-product="' + ui.esc(p.id) + '" title="Delete">' + ICONS.trash + '</button>' +
           '</td></tr>';
       }), 'No products found');
   }
@@ -181,7 +219,7 @@
       ui.field('Product name', 'name', { value: product && product.name, required: true }) +
       '<div class="form-grid">' +
         ui.field('Category', 'category_id', { type: 'select', value: (product && product.category_id) || categories[0].id,
-          options: categories.map(function (c) { return { value: c.id, label: c.icon + ' ' + c.name }; }) }) +
+          options: categories.map(function (c) { return { value: c.id, label: c.name }; }) }) +
         ui.field('Supplier / vendor', 'vendor_id', { type: 'select', value: (product && product.vendor_id) || '',
           options: [{ value: '', label: 'None' }].concat(vendors.map(function (v) {
             return { value: v.id, label: v.name };
@@ -206,13 +244,16 @@
         placeholder: 'In KABAZA stock / Bought from a partner shop' }) +
       '<div class="check-row"><input type="checkbox" name="age_restricted" id="age-restricted"' +
         ((product && product.age_restricted) ? ' checked' : '') + '><label for="age-restricted">Age restricted (18+)</label></div>' +
+      '<div class="check-row"><input type="checkbox" name="is_featured" id="is-featured"' +
+        ((product && product.is_featured) ? ' checked' : '') + '><label for="is-featured">Best seller</label></div>' +
+      ui.field('Show order', 'featured_rank', { type: 'number', min: '1', step: '1', value: (product && product.featured_rank) || '' }) +
       '<div class="check-row"><input type="checkbox" name="is_active" id="is-active"' +
         ((!product || product.is_active) ? ' checked' : '') + '><label for="is-active">Active / visible to customers</label></div>';
 
     return new Promise(function (resolve) {
       var overlay = ui.el('<div class="modal-overlay"><div class="modal modal--wide" role="dialog">' +
         '<div class="modal__head"><h3>' + (isEdit ? 'Edit product' : 'New product') + '</h3>' +
-        '<button class="icon-btn" data-cancel>&times;</button></div>' +
+        '<button class="icon-btn" data-cancel aria-label="Close">Close</button></div>' +
         '<form id="product-form"><div class="modal__body">' + html + '</div>' +
         '<div class="modal__foot"><button type="button" class="btn btn--ghost" data-cancel>Cancel</button>' +
         '<button type="submit" class="btn btn--primary">' + (isEdit ? 'Save product' : 'Add product') + '</button></div></form>' +
@@ -233,10 +274,16 @@
         v.stock_qty = Number(v.stock_qty);
         v.age_restricted = ui.qs('[name="age_restricted"]', form).checked;
         v.is_active = ui.qs('[name="is_active"]', form).checked;
+        v.is_featured = ui.qs('[name="is_featured"]', form).checked;
+        v.featured_rank = v.featured_rank === '' ? null : Number(v.featured_rank);
         if (!v.source_label) v.source_label = v.source === 'partner' ? 'Bought from a partner shop' : 'In KABAZA stock';
         var saved = Object.assign({}, product || {}, v);
         if (!saved.id) saved.id = db.uid('prod');
         try {
+          if (db.featuredColumnAvailable && !(await db.featuredColumnAvailable()) && v.is_featured) {
+            ui.toast('Best sellers are unavailable until the database migration is applied.', 'error');
+            return;
+          }
           await db.saveProduct(saved);
           await db.appendLedger({
             entity_type: 'product', entity_id: saved.id,
@@ -266,8 +313,8 @@
             '<td>' + (v.is_kabaza_owned ? '<span class="pill pill--online">KABAZA owned</span>' : '<span class="pill pill--partner">Partner</span>') + '</td>' +
             '<td>' + ui.esc(v.phone || '—') + '</td>' +
             '<td>' + ui.statusPill(v.is_active ? 'online' : 'offline') + '</td>' +
-            '<td class="actions-cell"><button class="icon-btn" data-edit-vendor="' + ui.esc(v.id) + '">✎</button>' +
-            '<button class="icon-btn icon-btn--danger" data-delete-vendor="' + ui.esc(v.id) + '">×</button></td></tr>';
+            '<td class="actions-cell"><button class="icon-btn" data-edit-vendor="' + ui.esc(v.id) + '">' + ICONS.edit + '</button>' +
+            '<button class="icon-btn icon-btn--danger" data-delete-vendor="' + ui.esc(v.id) + '">' + ICONS.trash + '</button></td></tr>';
         }), 'No vendors yet'));
 
     ui.qs('#add-vendor').addEventListener('click', function () { vendorForm(null, session); });
@@ -303,7 +350,7 @@
     return new Promise(function (resolve) {
       var overlay = ui.el('<div class="modal-overlay"><div class="modal" role="dialog">' +
         '<div class="modal__head"><h3>' + (vendor ? 'Edit vendor' : 'New vendor') + '</h3>' +
-        '<button class="icon-btn" data-cancel>&times;</button></div>' +
+        '<button class="icon-btn" data-cancel aria-label="Close">Close</button></div>' +
         '<form id="vendor-form"><div class="modal__body">' + html + '</div>' +
         '<div class="modal__foot"><button type="button" class="btn btn--ghost" data-cancel>Cancel</button>' +
         '<button type="submit" class="btn btn--primary">Save</button></div></form></div></div>');
@@ -341,7 +388,7 @@
           return '<option value="' + s + '" ' + (filter === s ? 'selected' : '') + '>' +
             (s === 'all' ? 'All statuses' : s.replace(/_/g, ' ')) + '</option>';
         }).join('') + '</select></div>',
-      table(['Order', 'Customer', 'Type', 'Status', 'Rider', 'Payment', 'Total', 'Date', ''],
+      table(['Order', 'Customer', 'Type', 'Status', 'Biker', 'Payment', 'Total', 'Date', ''],
         filtered.map(function (o) {
           var rider = riders.filter(function (r) { return r.id === o.rider_id; })[0];
           return '<tr>' +
@@ -354,7 +401,7 @@
             '<td>' + ui.statusPill(o.payment_status) + '</td>' +
             '<td>' + ui.money(o.total) + '</td>' +
             '<td>' + ui.date(o.created_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</td>' +
-            '<td class="actions-cell"><a class="icon-btn" href="#/orders/' + ui.esc(o.id) + '">→</a></td></tr>';
+            '<td class="actions-cell"><a class="icon-btn" href="#/orders/' + ui.esc(o.id) + '">View</a></td></tr>';
         }), 'No orders found'));
 
     ui.qs('#order-filter').addEventListener('change', function () {
@@ -363,9 +410,9 @@
 
     ui.on(main(), 'click', '[data-assign]', async function (e, btn) {
       var orderId = btn.getAttribute('data-assign');
-      var choice = await ui.formModal('Assign a rider',
-        ui.field('Rider', 'rider_id', { type: 'select', options: riders.map(function (r) {
-          return { value: r.id, label: (r.plate_number || 'Rider') + ' · ' + (r.vehicle_type || '') + (r.is_online ? ' (online)' : '') };
+      var choice = await ui.formModal('Assign a biker',
+        ui.field('Biker', 'rider_id', { type: 'select', options: riders.map(function (r) {
+          return { value: r.id, label: (r.plate_number || 'Biker') + ' · ' + (r.vehicle_type || '') + (r.is_online ? ' (online)' : '') };
         }) }),
         '<button class="btn btn--ghost" data-close>Cancel</button><button class="btn btn--primary" data-action="ok">Assign</button>');
       if (!choice || choice.action !== 'ok' || !choice.values.rider_id) return;
@@ -375,7 +422,7 @@
       await db.addOrderEvent(orderId, { status: 'accepted', note: 'Assigned by admin: ' + rider.plate_number });
       await db.appendLedger({ entity_type: 'order', entity_id: orderId, event_type: 'assigned',
         payload: { rider_id: rider.id, by_admin: true }, actor_id: session.user.id });
-      ui.toast('Rider assigned', 'success');
+      ui.toast('Biker assigned', 'success');
       orders(ctx, session);
     });
   }
@@ -390,18 +437,18 @@
     var statuses = ['pending', 'accepted', 'arriving', 'picked_up', 'in_transit', 'completed', 'cancelled'];
 
     main().innerHTML = page('Order ' + String(order.id).slice(-8), ui.date(order.created_at),
-      '<a class="btn btn--ghost" href="#/admin/orders">← All orders</a>',
+      '<a class="btn btn--ghost" href="#/admin/orders">' + ICONS.back + ' All orders</a>',
       '<div class="detail-layout"><div>' +
         ui.card('<div class="detail-status"><h2>' + ui.statusPill(order.status) + ' ' + ui.statusPill(order.payment_status) + '</h2></div>' +
           '<div class="route-detail">' +
-            '<div><span class="dot dot--green"></span><div><small>Pickup</small><strong>' + ui.esc(order.pickup_address) + '</strong></div></div>' +
-            '<div><span class="dot dot--lime"></span><div><small>Destination</small><strong>' + ui.esc(order.dropoff_address) + '</strong></div></div>' +
+            '<div><span class="dot"></span><div><small>Pickup</small><strong>' + ui.esc(order.pickup_address) + '</strong></div></div>' +
+            '<div><span class="dot"></span><div><small>Destination</small><strong>' + ui.esc(order.dropoff_address) + '</strong></div></div>' +
           '</div>' +
           '<p class="muted">' + ui.esc(order.notes || '') + '</p>' +
           '<div class="form-grid">' +
             ui.field('Status', 'status', { type: 'select', value: order.status,
               options: statuses.map(function (s) { return { value: s, label: s.replace(/_/g, ' ') }; }) }) +
-            ui.field('Rider', 'rider_id', { type: 'select', value: order.rider_id || '',
+            ui.field('Biker', 'rider_id', { type: 'select', value: order.rider_id || '',
               options: [{ value: '', label: 'Unassigned' }].concat(riders.map(function (r) {
                 return { value: r.id, label: r.plate_number + ' · ' + (r.vehicle_type || '') };
               })) }) +
@@ -453,27 +500,27 @@
   async function riders(ctx, session) {
     var riders = await db.listRiders();
     var users = await db.listUsers();
-    main().innerHTML = page('Riders', 'Approve riders and watch who is on the road.',
-      '<button class="btn btn--primary" id="add-rider">+ Add rider</button>',
-      table(['Rider', 'Vehicle', 'Plate', 'City', 'Status', 'Earnings', 'Rating', 'Actions'],
+    main().innerHTML = page('Bikers', 'Approve bikers and watch who is on the road.',
+      '<button class="btn btn--primary" id="add-rider">Add biker</button>',
+      table(['Biker', 'Vehicle', 'Plate', 'City', 'Status', 'Earnings', 'Rating', 'Actions'],
         riders.map(function (r) {
           var u = users.filter(function (x) { return x.id === r.profile_id; })[0];
-          return '<tr><td><strong>' + ui.esc((u && u.full_name) || 'Rider') + '</strong><br>' +
+          return '<tr><td><strong>' + ui.esc((u && u.full_name) || 'Biker') + '</strong><br>' +
             '<small class="muted">' + ui.esc(r.phone || '') + '</small></td>' +
             '<td>' + ui.esc(r.vehicle_type || '—') + '</td><td>' + ui.esc(r.plate_number || '—') + '</td>' +
             '<td>' + ui.esc(r.city || '—') + '</td>' +
             '<td>' + ui.statusPill(r.is_online ? 'online' : 'offline') + ' ' +
               ui.statusPill(r.is_approved ? 'online' : 'pending_approval') + '</td>' +
             '<td>' + ui.money(r.total_earnings) + '</td>' +
-            '<td>★ ' + Number(r.rating || 5).toFixed(1) + '</td>' +
+            '<td class="rating">' + ICONS.star + ' ' + Number(r.rating || 5).toFixed(1) + '</td>' +
             '<td class="actions-cell"><button class="btn btn--small ' + (r.is_approved ? 'btn--ghost' : 'btn--primary') +
               '" data-approve="' + ui.esc(r.id) + '" data-value="' + (!r.is_approved) + '">' +
               (r.is_approved ? 'Suspend' : 'Approve') + '</button></td></tr>';
-        }), 'No riders yet'));
+        }), 'No bikers yet'));
 
     ui.qs('#add-rider').addEventListener('click', async function () {
-      var choice = await ui.formModal('Add rider',
-        ui.field('Rider name', 'name', { required: true }) +
+      var choice = await ui.formModal('Add biker',
+        ui.field('Biker name', 'name', { required: true }) +
         ui.field('Phone', 'phone') +
         '<div class="form-grid">' +
           ui.field('Vehicle type', 'vehicle_type', { value: 'Bajaj Boxer' }) +
@@ -484,7 +531,7 @@
       if (!choice || choice.action !== 'ok') return;
       var v = choice.values;
       var profile = await db.createProfile({
-        full_name: v.name || 'Rider', phone: v.phone || '',
+        full_name: v.name || 'Biker', phone: v.phone || '',
         email: 'rider+' + Date.now() + '@kabaza.mw', role: 'rider', is_active: true
       });
       var profileId = (profile && profile.id) || db.uid('usr');
@@ -493,7 +540,7 @@
         phone: v.phone, city: v.city, is_online: false, is_approved: true,
         lat: -13.9626, lng: 33.7741, heading: 0, rating: 5, total_earnings: 0
       });
-      ui.toast('Rider added', 'success');
+      ui.toast('Biker added', 'success');
       riders(ctx, session);
     });
 
@@ -502,7 +549,7 @@
       await db.updateRider(btn.getAttribute('data-approve'), { is_approved: approved });
       await db.appendLedger({ entity_type: 'rider', entity_id: btn.getAttribute('data-approve'),
         event_type: approved ? 'rider_approved' : 'rider_suspended', payload: {}, actor_id: session.user.id });
-      ui.toast(approved ? 'Rider approved' : 'Rider suspended', 'success');
+      ui.toast(approved ? 'Biker approved' : 'Biker suspended', 'success');
       riders(ctx, session);
     });
   }
@@ -528,7 +575,7 @@
       var u = users.filter(function (x) { return x.id === id; })[0];
       var choice = await ui.formModal('Change role for ' + (u.full_name || 'user'),
         ui.field('Role', 'role', { type: 'select', value: u.role,
-          options: ['customer', 'rider', 'admin'] }),
+          options: [{ value: 'customer', label: 'Customer' }, { value: 'rider', label: 'Biker' }, { value: 'admin', label: 'Admin' }] }),
         '<button class="btn btn--ghost" data-close>Cancel</button><button class="btn btn--primary" data-action="ok">Save</button>');
       if (!choice || choice.action !== 'ok') return;
       await db.updateProfile(id, { role: choice.values.role });
@@ -548,7 +595,7 @@
             '<td>' + z.radius_km + ' km</td><td>' + ui.money(z.base_fare) + '</td>' +
             '<td>' + ui.money(z.per_km) + '</td>' +
             '<td>' + ui.statusPill(z.is_active ? 'online' : 'offline') + '</td>' +
-            '<td class="actions-cell"><button class="icon-btn" data-edit-zone="' + ui.esc(z.id) + '">✎</button></td></tr>';
+            '<td class="actions-cell"><button class="icon-btn" data-edit-zone="' + ui.esc(z.id) + '">' + ICONS.edit + '</button></td></tr>';
         }), 'No zones yet'));
 
     ui.qs('#add-zone').addEventListener('click', function () { zoneForm(null, session); });
@@ -577,7 +624,7 @@
     return new Promise(function (resolve) {
       var overlay = ui.el('<div class="modal-overlay"><div class="modal" role="dialog">' +
         '<div class="modal__head"><h3>' + (zone ? 'Edit zone' : 'New zone') + '</h3>' +
-        '<button class="icon-btn" data-cancel>&times;</button></div>' +
+        '<button class="icon-btn" data-cancel aria-label="Close">Close</button></div>' +
         '<form id="zone-form"><div class="modal__body">' + html + '</div>' +
         '<div class="modal__foot"><button type="button" class="btn btn--ghost" data-cancel>Cancel</button>' +
         '<button type="submit" class="btn btn--primary">Save</button></div></form></div></div>');
@@ -648,11 +695,11 @@
           '<div class="form-actions"><button class="btn btn--primary" type="submit">Save pricing settings</button></div>' +
         '</form>' +
         '<p class="fineprint">Map estimates use Google Maps with your pickup location and chosen destination. Fixed Sengabay routes stay available as admin-managed reference prices.</p>') +
-      ui.card('<div class="section-head" style="margin:0 0 12px"><div><h3>Fixed route prices (Sengabay)</h3><p class="muted">Used in fixed-price mode and shown as reference when prices are hidden.</p></div><button class="btn btn--ghost btn--small" id="add-fixed-route">+ Add route</button></div>' +
+      ui.card('<div class="section-head section-head--compact"><div><h3>Fixed route prices (Sengabay)</h3><p class="muted">Used in fixed-price mode and shown as reference when prices are hidden.</p></div><button class="btn btn--ghost btn--small" id="add-fixed-route">+ Add route</button></div>' +
         '<div class="table-wrap"><table class="table"><thead><tr><th>From</th><th>To</th><th>Price (MWK)</th><th>Actions</th></tr></thead><tbody id="fixed-routes-body">' +
           fixedPrices.map(function (r) { return fixedRouteRow(r); }).join('') +
         '</tbody></table></div>' +
-        (fixedPrices.length ? '' : '<p class="muted" style="margin-top:10px">No fixed routes yet. Add the Sengabay routes you are using.</p>')) +
+        (fixedPrices.length ? '' : '<p class="muted">No fixed routes yet. Add the Sengabay routes you are using.</p>')) +
       ui.card('<h3>Payment service</h3>' +
         '<p class="muted">Payment API base: <code>' + ui.esc(cfg.paymentApiBase || 'not configured') + '</code></p>' +
         '<p class="fineprint">Set PAYCHANGU_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY on the server — never in this app.</p>'));
@@ -688,8 +735,8 @@
 
   function fixedRouteRow(r) {
     return '<tr><td>' + ui.esc(r.from) + '</td><td><strong>' + ui.esc(r.to) + '</strong></td><td>' + ui.money(r.price) + '</td>' +
-      '<td class="actions-cell"><button class="icon-btn" data-edit-route="' + ui.esc(r.id) + '">✎</button>' +
-      '<button class="icon-btn icon-btn--danger" data-del-route="' + ui.esc(r.id) + '">🗑</button></td></tr>';
+      '<td class="actions-cell"><button class="icon-btn" data-edit-route="' + ui.esc(r.id) + '">' + ICONS.edit + '</button>' +
+      '<button class="icon-btn icon-btn--danger" data-del-route="' + ui.esc(r.id) + '">' + ICONS.trash + '</button></td></tr>';
   }
 
   async function fixedRouteForm(route, ctx, session) {
@@ -726,7 +773,7 @@
         '<h1 class="uber-title">My Profile</h1>' +
         '<div class="profile-hero profile-hero--uber">' +
           '<label class="avatar-upload" title="Change photo">' + ui.avatar(p.full_name, p.avatar_url, 72) +
-            '<input type="file" id="avatar-input" accept="image/*" style="display:none">' +
+            '<input type="file" id="avatar-input" accept="image/*" class="visually-hidden">' +
             '<span class="avatar-upload__badge">Edit</span>' +
           '</label>' +
           '<div class="profile-hero__meta"><h2>' + ui.esc(p.full_name || 'Admin') + '</h2><p>' + ui.esc(p.phone || p.email || '') + '</p></div>' +
@@ -739,9 +786,9 @@
             '<div class="form-actions"><button class="btn btn--primary" type="submit">Save changes</button></div>' +
           '</form></div>' +
         '<div class="card profile-card"><div class="settings-list">' +
-          '<a class="settings-row" href="#/admin/manage"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>Manage</span><span class="settings-row__chev">›</span></a>' +
-          '<a class="settings-row" href="#/admin/settings"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6H9.4L9 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h5.2l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4L18.9 13c.1-.3.1-.7.1-1z"/></svg></span><span>Settings</span><span class="settings-row__chev">›</span></a>' +
-          (demo ? '<button class="settings-row" id="switch-role-btn" type="button"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3l4 4-4 4"/><path d="M20 7H9"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h11"/></svg></span><span>Switch role (demo)</span><span class="settings-row__chev">›</span></button>' : '') +
+          '<a class="settings-row" href="#/admin/manage"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>Manage</span><span class="settings-row__chev">' + ICONS.chevron + '</span></a>' +
+          '<a class="settings-row" href="#/admin/settings"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6H9.4L9 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h5.2l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4L18.9 13c.1-.3.1-.7.1-1z"/></svg></span><span>Settings</span><span class="settings-row__chev">' + ICONS.chevron + '</span></a>' +
+          (demo ? '<button class="settings-row" id="switch-role-btn" type="button"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3l4 4-4 4"/><path d="M20 7H9"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h11"/></svg></span><span>Switch role (demo)</span><span class="settings-row__chev">' + ICONS.chevron + '</span></button>' : '') +
         '</div></div>' +
         '<div class="profile-logout-wrap"><button class="btn btn--ghost btn--danger btn--block" id="signout-btn" type="button">Log out</button></div>' +
       '</div>';
@@ -767,23 +814,28 @@
   async function manage(ctx, session) {
     main().innerHTML =
       '<div class="page uber-page">' +
-        '<h1 class="uber-title">Manage</h1>' +
-        '<div class="card profile-card"><div class="settings-list">' +
-          ADMIN_MANAGE_LINKS().join('') +
-        '</div></div>' +
+        '<div class="page-head"><div><p class="eyebrow">KABAZA operations</p>' +
+          '<h1 class="uber-title">Manage</h1><p class="muted">Admin tools and settings.</p></div></div>' +
+        '<div class="manage-grid">' + manageLinks().join('') + '</div>' +
       '</div>';
   }
-  function ADMIN_MANAGE_LINKS() {
-    return [
-      { path: '#/admin/products', label: 'Products', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 7V6a6 6 0 1 1 12 0v1"/><path d="M3 7h18l-1 14H4L3 7z"/></svg>' },
-      { path: '#/admin/vendors', label: 'Vendors', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10l2-6h14l2 6"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>' },
-      { path: '#/admin/riders', label: 'Riders', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>' },
-      { path: '#/admin/users', label: 'Users', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 20v-1a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="4"/></svg>' },
-      { path: '#/admin/zones', label: 'Zones & pricing', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.7"/></svg>' },
-      { path: '#/admin/ledger', label: 'Provenance', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10"/></svg>' },
-      { path: '#/admin/settings', label: 'Settings', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6H9.4L9 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h5.2l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4L18.9 13c.1-.3.1-.7.1-1z"/></svg>' }
-    ].map(function(x){
-      return '<a class="settings-row" href="' + x.path + '"><span class="settings-row__icon">' + x.icon + '</span><span>' + x.label + '</span><span class="settings-row__chev">›</span></a>';
+
+  function manageLinks() {
+    var links = [
+      { path: '#/admin/products', label: 'Products', sub: 'Catalog and stock', icon: ICONS.edit },
+      { path: '#/admin/vendors', label: 'Vendors', sub: 'Supply partners', icon: ICONS.chevron },
+      { path: '#/admin/riders', label: 'Bikers', sub: 'Approvals and coverage', icon: ICONS.star },
+      { path: '#/admin/users', label: 'Users', sub: 'Roles and access', icon: ICONS.chevron },
+      { path: '#/admin/zones', label: 'Zones & pricing', sub: 'Areas and fares', icon: ICONS.location },
+      { path: '#/admin/ledger', label: 'Provenance', sub: 'Audit trail', icon: ICONS.chevron },
+      { path: '#/admin/settings', label: 'Settings', sub: 'App configuration', icon: ICONS.power }
+    ];
+    return links.map(function (x) {
+      return '<a class="manage-tile" href="' + x.path + '">' +
+        '<span class="manage-tile__icon">' + x.icon + '</span>' +
+        '<span class="manage-tile__body"><strong>' + ui.esc(x.label) + '</strong><small>' + ui.esc(x.sub) + '</small></span>' +
+        '<span class="manage-tile__chev">' + ICONS.chevron + '</span>' +
+      '</a>';
     });
   }
 

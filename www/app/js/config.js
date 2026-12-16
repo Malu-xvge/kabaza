@@ -32,7 +32,7 @@
     // Biker is covered by the rider role — no separate biker role is needed.
     testAccounts: [
       { role: 'admin', email: 'admin@kabaza.mw', password: '1234', label: 'Admin' },
-      { role: 'rider', email: 'rider@kabaza.mw', password: '1234', label: 'Rider / biker' },
+      { role: 'rider', email: 'rider@kabaza.mw', password: '1234', label: 'Biker' },
       { role: 'customer', email: 'customer@kabaza.mw', password: '1234', label: 'Customer' }
     ],
 

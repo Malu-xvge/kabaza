@@ -11,6 +11,26 @@
   var AGE_KEY = 'kbz_age_verified';
   var LOCATION_KEY = 'kbz_last_location';
 
+  var ICONS = {
+    ride: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M8 14l2-3 4-1 2 3"/><circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>',
+    delivery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7v-5z"/><circle cx="8" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg>',
+    food: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M10 3v7M4 3v4a3 3 0 0 0 6 0V3M17 3v18"/><path d="M17 3a3 3 0 0 1 3 3v4h-3"/></svg>',
+    groceries: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8z"/></svg>',
+    drinks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12l-2 16H8L6 4z"/><path d="M8 9h8"/></svg>',
+    cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/><path d="M3 4h2l2.5 11h10L20 7H6"/></svg>',
+    activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+    product: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3"/><path d="M9 12h6"/></svg>',
+    prices: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M15 9.5a3 3 0 0 0-3-1.5c-1.7 0-3 1-3 2.2 0 3 6 1.3 6 4.2 0 1.2-1.3 2.1-3 2.1a3 3 0 0 1-3-1.6M12 6v12"/></svg>',
+    location: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.8l6.5-.9L12 3z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    locate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg>'
+  };
+
   function main() { return document.getElementById('main'); }
 
   function cart() {
@@ -55,7 +75,7 @@
   function verifyAge() {
     if (ageVerified()) return Promise.resolve(true);
     return ui.modal('Age verification',
-      '<div class="notice notice--warn">Alcohol and tobacco products are only sold to people aged 18 and over. A rider may ask for ID on delivery.</div>' +
+      '<div class="notice notice--warn">Alcohol and tobacco products are only sold to people aged 18 and over. A Biker may ask for ID on delivery.</div>' +
       '<label class="check-row"><input type="checkbox" id="age-confirm"> I confirm that I am 18 years or older.</label>',
       '<button class="btn btn--ghost" data-close>Cancel</button>' +
       '<button class="btn btn--primary" data-action="confirm">I am 18+</button>'
@@ -73,7 +93,7 @@
     return new Promise(function (resolve) {
       var overlay = ui.el('<div class="modal-overlay"><div class="modal" role="dialog">' +
         '<div class="modal__head"><h3>Age verification</h3><button class="icon-btn" data-no>&times;</button></div>' +
-        '<div class="modal__body"><div class="notice notice--warn">Alcohol is only sold to people aged 18 and over. Your rider may ask for ID on delivery.</div>' +
+        '<div class="modal__body"><div class="notice notice--warn">Alcohol is only sold to people aged 18 and over. Your Biker may ask for ID on delivery.</div>' +
         '<label class="check-row"><input type="checkbox" id="age-confirm"> I confirm that I am 18 years or older.</label></div>' +
         '<div class="modal__foot"><button class="btn btn--ghost" data-no>Cancel</button>' +
         '<button class="btn btn--primary" data-yes>I am 18+</button></div></div></div>');
@@ -108,43 +128,79 @@
     ui.toast(product.name + ' added to cart', 'success');
   }
 
+  function quickAction(label, icon, action) {
+    return '<button class="quick-action" type="button" onclick="' + action + '">' +
+      '<span class="quick-action__icon">' + icon + '</span>' +
+      '<span>' + ui.esc(label) + '</span>' +
+    '</button>';
+  }
+
+  function profileIcon(kind) {
+    var icons = {
+      profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>',
+      shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 7.5-7 9-4-1.5-7-4-7-9V6l7-3z"/></svg>',
+      privacy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>',
+      food: ICONS.food,
+      groceries: ICONS.groceries,
+      ride: ICONS.ride,
+      logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>'
+    };
+    return icons[kind] || ICONS.activity;
+  }
+
+  function settingsRow(label, sub, href, icon, external) {
+    var attrs = external ? ' target="_blank" rel="noopener"' : '';
+    return '<a class="settings-row" href="' + href + '"' + attrs + '>' +
+      '<span class="settings-row__icon">' + profileIcon(icon) + '</span>' +
+      '<span class="settings-row__body"><strong>' + ui.esc(label) + '</strong><small>' + ui.esc(sub) + '</small></span>' +
+      '<span class="settings-row__chev">' + ICONS.chevron + '</span>' +
+    '</a>';
+  }
+
+  function productIcon(p) {
+    var name = String(p.name || '').toLowerCase();
+    if (name.indexOf('water') > -1 || name.indexOf('coke') > -1 || name.indexOf('fanta') > -1 || name.indexOf('milo') > -1 || name.indexOf('chibuku') > -1) return ICONS.drinks;
+    if (name.indexOf('bread') > -1 || name.indexOf('maize') > -1 || name.indexOf('rice') > -1 || name.indexOf('egg') > -1) return ICONS.groceries;
+    return ICONS.product;
+  }
+
   function productCard(p, opts) {
     opts = opts || {};
     var showPrice = opts.showPrice !== false;
+    var badges = '';
+    if (p.age_restricted) badges += '<span class="age-badge">18+</span>';
+    if (p.is_featured) badges += '<span class="tag">Best seller</span>';
     return '<article class="product-card">' +
-      '<div class="product-card__img">' +
-        (p.image_url ? '<img src="' + ui.esc(p.image_url) + '" alt="">' :
-          '<span class="product-card__emoji">' +
-            (p.name.toLowerCase().indexOf('chibuku') > -1 ? '🍺' :
-             p.name.toLowerCase().indexOf('chicken') > -1 ? '🍗' :
-             p.name.toLowerCase().indexOf('maize') > -1 ? '🌽' :
-             p.name.toLowerCase().indexOf('water') > -1 ? '💧' :
-             p.name.toLowerCase().indexOf('bread') > -1 ? '🍞' : '🛍') + '</span>') +
-        (p.age_restricted ? ui.ageBadge() : '') +
-        (Number(p.stock_qty) === 0 && p.source === 'kabaza' ? '<span class="out-badge">Out of stock</span>' : '') +
-      '</div>' +
+      '<a class="product-card__link" href="#/product/' + ui.esc(p.id) + '" aria-label="' + ui.esc(p.name) + ' details">' +
+        '<div class="product-card__img">' +
+          (p.image_url ? '<img src="' + ui.esc(p.image_url) + '" alt="">' :
+            '<span class="product-card__icon">' + productIcon(p) + '</span>') +
+          (badges ? '<div class="product-card__badges">' + badges + '</div>' : '') +
+          (Number(p.stock_qty) === 0 && p.source === 'kabaza' ? '<span class="out-badge">Out of stock</span>' : '') +
+        '</div>' +
+      '</a>' +
       '<div class="product-card__body">' +
-        '<h4>' + ui.esc(p.name) + '</h4>' +
-        '<div class="product-card__meta">' + ui.sourceBadge(p) + '</div>' +
+        '<a class="product-card__link" href="#/product/' + ui.esc(p.id) + '"><h4>' + ui.esc(p.name) + '</h4></a>' +
+        '<span class="product-card__source">' + ui.esc(p.source_label || (p.source === 'partner' ? 'Partner shop' : 'KABAZA')) + '</span>' +
         '<div class="product-card__foot">' +
-          '<strong>' + (showPrice ? ui.money(p.price) : 'Call / negotiate') + '</strong>' +
-          '<button class="btn btn--small btn--primary" data-add="' + ui.esc(p.id) + '">Add +</button>' +
+          '<strong class="product-card__price">' + (showPrice ? ui.money(p.price) : 'Call / negotiate') + '</strong>' +
+          '<button class="product-add" data-add="' + ui.esc(p.id) + '" aria-label="Add ' + ui.esc(p.name) + ' to cart">+</button>' +
         '</div>' +
       '</div>' +
     '</article>';
   }
 
   function activeOrderCard(order) {
-    return '<div class="active-order" onclick="location.hash=\'#/orders/' + ui.esc(order.id) + '\'">' +
+    return '<a class="active-order active-order--uber" href="#/orders/' + ui.esc(order.id) + '">' +
       '<div class="active-order__top"><span class="live-dot"></span><strong>' +
         (order.kind === 'ride' ? 'Ride in progress' : order.kind === 'delivery' ? 'Delivery in progress' : 'Order in progress') +
       '</strong>' + ui.statusPill(order.status) + '</div>' +
       '<div class="active-order__route">' +
-        '<div><span class="dot dot--green"></span>' + ui.esc(order.pickup_address || 'Pickup') + '</div>' +
-        '<div><span class="dot dot--lime"></span>' + ui.esc(order.dropoff_address || 'Destination') + '</div>' +
+        '<div><span class="dot"></span>' + ui.esc(order.pickup_address || 'Pickup') + '</div>' +
+        '<div><span class="dot"></span>' + ui.esc(order.dropoff_address || 'Destination') + '</div>' +
       '</div>' +
-      '<div class="active-order__foot"><span>Tap to track live</span><span>?</span></div>' +
-    '</div>';
+      '<div class="active-order__foot"><span>Tap to track live</span><span class="bottom-nav__icon">' + ICONS.chevron + '</span></div>' +
+    '</a>';
   }
 
   function readSavedLocation() {
@@ -168,95 +224,114 @@
     return out;
   }
 
+  function locationGranted() {
+    if (readSavedLocation()) return true;
+    return Boolean(KBZ.permissions && KBZ.permissions.alreadyPrompted && KBZ.permissions.alreadyPrompted());
+  }
+
+  function featuredSection(products, showPrice) {
+    if (!products || !products.length) return '';
+    return '<h2 class="section-title">Best sellers</h2>' +
+      '<div class="carousel">' + products.slice(0, 10).map(function (p) {
+        return productCard(p, { showPrice: showPrice });
+      }).join('') + '</div>';
+  }
+
   // ------------------------------------------------------------------- home
   async function home(ctx, session) {
     // Render instantly with cached/default data, then refresh in background.
     var cachedProducts = [];
-    try { cachedProducts = JSON.parse(localStorage.getItem('kbz_cache_products') || '[]') || []; } catch(e) {}
+    try { cachedProducts = JSON.parse(localStorage.getItem('kbz_cache_products') || '[]') || []; } catch (e) {}
     var settings = {};
-    try { settings = JSON.parse(localStorage.getItem('kbz_cache_settings') || '{}') || {}; } catch(e) {}
+    try { settings = JSON.parse(localStorage.getItem('kbz_cache_settings') || '{}') || {}; } catch (e) {}
     var fixedPrices = [];
-    try { fixedPrices = JSON.parse(localStorage.getItem('kbz_cache_fixed_prices') || '[]') || []; } catch(e) {}
+    try { fixedPrices = JSON.parse(localStorage.getItem('kbz_cache_fixed_prices') || '[]') || []; } catch (e) {}
     if (!fixedPrices.length && pricing.DEFAULT_ROUTES) fixedPrices = pricing.DEFAULT_ROUTES;
-    var loc = readSavedLocation();
 
     function renderHome(state) {
       var showRidePrices = pricing.ridePricesVisible(state.settings);
       var showProductPrices = pricing.productPricesVisible(state.settings);
+      var loc = readSavedLocation();
+      var granted = locationGranted();
       var active = (state.orders || []).filter(function (o) {
         return ['pending', 'accepted', 'arriving', 'picked_up', 'in_transit'].indexOf(o.status) > -1;
       })[0];
 
       main().innerHTML =
-      '<div class="page uber-page">' +
-        '<div class="home-hero-map" aria-hidden="true">' +
-          '<iframe class="home-hero-map__frame" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Salima,Malawi&z=13&output=embed"></iframe>' +
-          '<div class="home-hero-map__shade"></div>' +
-          '<div class="home-hero-map__label">Salima, Malawi</div>' +
-        '</div>' +
-        '<div class="home-search-card">' +
-          '<h1 class="uber-title" style="margin:0 0 14px">Where to?</h1>' +
-          '<button class="search-hero" id="home-search">' +
-            '<span class="search-hero__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>' +
+        '<div class="page uber-page">' +
+          '<div class="home-top">' +
+            '<button class="location-row" id="home-location" type="button">' +
+              '<span class="location-row__dot"></span>' +
+              '<span>' + (loc ? 'Salima, Malawi' : 'Choose location') + '</span>' +
+              '<span class="bottom-nav__icon">' + ICONS.chevron + '</span>' +
+            '</button>' +
+            '<a class="home-cart" href="#/cart" aria-label="Open cart">' + ICONS.cart +
+              '<span class="cart-badge" id="cart-badge">0</span>' +
+            '</a>' +
+          '</div>' +
+          '<div class="wordmark">KABAZA</div>' +
+          '<button class="search-hero" id="home-search" type="button">' +
+            '<span class="search-hero__icon">' + ICONS.search + '</span>' +
             '<span class="search-hero__text">Where to?</span>' +
-            '<span class="search-hero__pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:16px;height:16px"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg> Now</span>' +
+            '<span class="search-hero__pill"><span class="location-row__dot"></span> Now</span>' +
           '</button>' +
-        '</div>' +
-        (!showRidePrices ? pricing.hiddenFareHtml(state.settings, 'ride') : '') +
-        '<div class="suggest-list">' +
-          '<button class="suggest-row" id="home-use-location">' +
-            '<span class="suggest-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v3M12 19v3M4.2 12H2M22 12h-2.2"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/></svg></span>' +
-            '<span class="suggest-row__body"><strong>' + (loc ? 'Use your current location' : 'Allow location') + '</strong><small id="home-location-status">' + (loc ? 'Pickup location saved. Tap to refresh.' : 'So we can calculate pickup and trip price.') + '</small></span>' +
-          '</button>' +
-        '</div>' +
-        (active ? '<div style="margin-top:18px">' + activeOrderCard(active) + '</div>' : '') +
-        '<h2 class="section-title">Quick actions</h2>' +
-        '<div class="service-shortcuts">' +
-          shortcut('ride','Ride','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M8 14l2-3 4-1 2 3"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/></svg>') +
-          shortcut('delivery','Delivery','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7v-5z"/><circle cx="8" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg>') +
-          shortcut('shop/food','Food','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3v7"/><path d="M10 3v7"/><path d="M4 3v4a3 3 0 0 0 6 0V3"/><path d="M17 3v18"/><path d="M17 3a3 3 0 0 1 3 3v4h-3"/></svg>') +
-          shortcut('shop/grocery','Groceries','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8z"/></svg>') +
-        '</div>' +
-        '<div class="chip-row" style="margin-top:10px">' +
-          '<a class="pill-chip" href="#/shop/alcohol">Drinks 18+</a>' +
-          '<a class="pill-chip" href="#/shop">Shop all</a>' +
-          '<a class="pill-chip" href="#/prices">Fixed prices</a>' +
-        '</div>' +
-        '<h2 class="section-title">Popular products</h2>' +
-        (!showProductPrices ? '<p class="muted" style="margin:-6px 0 10px"><a href="#/prices">View fixed price list</a> · product prices are hidden right now.</p>' : '') +
-        '<div class="carousel" id="popular-products">' + ((state.products && state.products.length) ? state.products.slice(0,8).map(function (p) { return productCard(p, { showPrice: showProductPrices }); }).join('') : '<div class="muted">Loading products…</div>') + '</div>' +
-        '<div class="promo-card"><div><h3>Move around Salima</h3><p>Rides, deliveries and shopping in one place. Pay cash or mobile money.</p></div><div class="promo-card__art">K</div></div>' +
-      '</div>';
+          (!showRidePrices ? pricing.hiddenFareHtml(state.settings, 'ride') : '') +
+          (!granted ?
+            '<div class="location-permission">' +
+              '<span class="bottom-nav__icon">' + ICONS.location + '</span>' +
+              '<p>Allow location for accurate pickup and fares.</p>' +
+              '<button class="btn btn--small btn--ghost" id="home-allow-location" type="button">Allow</button>' +
+            '</div>' : '') +
+          (active ? activeOrderCard(active) : '') +
+          '<h2 class="section-title">For you</h2>' +
+          '<div class="home-tiles">' +
+            homeTile('ride', 'Ride', ICONS.ride) +
+            homeTile('delivery', 'Delivery', ICONS.delivery) +
+            homeTile('shop/food', 'Food', ICONS.food) +
+            homeTile('shop/grocery', 'Groceries', ICONS.groceries) +
+          '</div>' +
+          '<div class="chip-row">' +
+            '<a class="pill-chip" href="#/shop/alcohol">Drinks 18+</a>' +
+            '<a class="pill-chip" href="#/shop">Shop all</a>' +
+            '<a class="pill-chip" href="#/prices">Fixed prices</a>' +
+          '</div>' +
+          featuredSection(state.featured, showProductPrices) +
+        '</div>';
 
-      document.getElementById('home-search').addEventListener('click', function(){ router.go('ride'); });
-      var locBtn = document.getElementById('home-use-location');
-      if (locBtn) locBtn.addEventListener('click', async function(){
-        var got = await captureLocation('home-location-status');
+      var searchBtn = document.getElementById('home-search');
+      if (searchBtn) searchBtn.addEventListener('click', function () { router.go('ride'); });
+      var locationBtn = document.getElementById('home-location');
+      if (locationBtn) locationBtn.addEventListener('click', function () { router.go('ride'); });
+      var allowBtn = document.getElementById('home-allow-location');
+      if (allowBtn) allowBtn.addEventListener('click', async function () {
+        var got = await captureLocation();
         if (got) { ui.toast('Location saved', 'success'); renderHome(state); }
       });
-      ui.on(main(), 'click', '[data-go]', function (e, btn) { router.go(btn.getAttribute('data-go')); });
       wireProducts();
+      updateCartBadge();
       renderFloatingCart();
     }
 
-    var state = { orders: [], settings: settings, fixedPrices: fixedPrices, products: cachedProducts };
+    var state = {
+      orders: [], settings: settings, fixedPrices: fixedPrices,
+      featured: cachedProducts.filter(function (p) { return p.is_featured; })
+    };
     renderHome(state);
 
     Promise.all([
-      db.listOrders({ customerId: session.user.id }).catch(function(){ return []; }),
-      db.getSettings().catch(function(){ return settings || {}; }),
-      db.listFixedPrices().catch(function(){ return fixedPrices || []; }),
-      db.listProducts({ activeOnly: true }).catch(function(){ return cachedProducts || []; })
+      db.listOrders({ customerId: session.user.id }).catch(function () { return []; }),
+      db.getSettings().catch(function () { return settings || {}; }),
+      db.listFixedPrices().catch(function () { return fixedPrices || []; }),
+      db.listFeaturedProducts(10).catch(function () { return []; })
     ]).then(function (res) {
       state.orders = res[0] || [];
       state.settings = res[1] || settings || {};
       state.fixedPrices = (res[2] && res[2].length ? res[2] : (pricing.DEFAULT_ROUTES || fixedPrices || []));
-      state.products = res[3] || [];
-      try { localStorage.setItem('kbz_cache_settings', JSON.stringify(state.settings)); } catch(e) {}
-      try { localStorage.setItem('kbz_cache_fixed_prices', JSON.stringify(state.fixedPrices)); } catch(e) {}
-      try { localStorage.setItem('kbz_cache_products', JSON.stringify((state.products||[]).slice(0,20))); } catch(e) {}
+      state.featured = res[3] || [];
+      try { localStorage.setItem('kbz_cache_settings', JSON.stringify(state.settings)); } catch (e) {}
+      try { localStorage.setItem('kbz_cache_fixed_prices', JSON.stringify(state.fixedPrices)); } catch (e) {}
       renderHome(state);
-    }).catch(function(e){ console.warn('home refresh failed', e); });
+    }).catch(function (e) { console.warn('home refresh failed', e); });
   }
 
   function renderFloatingCart() {
@@ -264,13 +339,19 @@
     var n = cartCount();
     if (!n) { if (existing) existing.remove(); return; }
     var total = cart().reduce(function(sum,i){ return sum + Number(i.price||0)*Number(i.qty||0); }, 0);
-    var html = '<a class="floating-cart" id="floating-cart" href="#/cart"><span>View cart <small>(' + n + ')</small></span><span>' + ui.money(total) + '</span></a>';
+    var html = '<a class="floating-cart" id="floating-cart" href="#/cart">' +
+      '<span>View cart · ' + n + ' item' + (n === 1 ? '' : 's') + ' · ' + ui.money(total) + '</span>' +
+      '<span class="bottom-nav__icon">' + ICONS.chevron + '</span>' +
+    '</a>';
     if (existing) { existing.outerHTML = html; return; }
     var host = document.querySelector('.page') || main();
     if (host) host.insertAdjacentHTML('beforeend', html);
   }
-  function shortcut(path, label, icon) {
-    return '<a class="shortcut" href="#/' + path + '"><span class="shortcut__icon">' + icon + '</span><span class="shortcut__label">' + ui.esc(label) + '</span></a>';
+  function homeTile(path, label, icon) {
+    return '<a class="home-tile" href="#/' + path + '">' +
+      '<span class="home-tile__icon">' + icon + '</span>' +
+      '<span class="home-tile__label">' + ui.esc(label) + '</span>' +
+    '</a>';
   }
 
   function wireProducts() {
@@ -326,21 +407,24 @@
 
     return '<div class="page uber-page booking-page">' +
       '<div class="page-head booking-head">' +
-        '<a href="#/home" class="back-link">‹ Back</a>' +
-        '<h1 class="uber-title" style="margin-bottom:6px">' + (isRide ? 'Plan your ride' : 'Plan your delivery') + '</h1>' +
+        '<a href="#/home" class="back-link">' + ICONS.back + ' Back</a>' +
+        '<h1 class="booking-title">' + (isRide ? 'Plan your ride' : 'Plan your delivery') + '</h1>' +
         '<p class="muted">Set your pickup and destination to get an estimate.</p>' +
       '</div>' +
       '<form id="book-form" class="book-form">' +
         '<div class="card booking-card">' +
           '<div class="route-inputs route-inputs--uber">' +
-            '<div class="route-line"><span class="dot dot--pickup"></span><div class="route-inputs__line"></div><span class="dot dot--drop"></span></div>' +
+            '<div class="route-line"><span class="dot"></span><div class="route-inputs__line"></div><span class="dot"></span></div>' +
             '<div class="route-inputs__fields">' +
               ui.field({ label: 'Pickup', name: 'pickup_address', placeholder: 'Your pickup location', required: true, value: saved ? 'My current location' : 'PUMA ENERGY SENGABAY' }) +
               ui.field({ label: 'Destination', name: 'dropoff_address', placeholder: 'Where are you going?', required: true }) +
             '</div>' +
           '</div>' +
           '<div class="location-tools">' +
-            '<button type="button" class="btn btn--ghost btn--small" id="use-location">Use my location</button>' +
+            '<div class="location-tools__row">' +
+              '<button type="button" class="btn btn--ghost btn--small" id="use-location">Use my location</button>' +
+              '<button type="button" class="btn btn--ghost btn--small" id="pick-on-map">Set on map</button>' +
+            '</div>' +
             '<small id="location-status" class="muted">' + (saved ? 'Location ready. You can refresh it.' : 'Allow location so we can calculate your trip.') + '</small>' +
           '</div>' +
         '</div>' +
@@ -367,7 +451,7 @@
         '<div class="booking-bottom">' +
           '<div class="booking-fare-box" id="fare-notice"><small>Estimated fare</small><strong id="fare-output">' + (showPrice ? 'Select destination' : 'Call / negotiate') + '</strong><small class="muted" id="fare-sub">Based on pickup and destination.</small></div>' +
           '<button class="cta-black" type="submit">' + (isRide ? 'Request ride' : 'Request delivery') + '</button>' +
-          '<p class="fineprint" style="text-align:center;margin-top:10px">Cash or mobile money after confirmation.</p>' +
+          '<p class="fineprint booking-footnote">Cash or mobile money after confirmation.</p>' +
         '</div>' +
       '</form></div>';
   }
@@ -452,6 +536,92 @@
       }
     });
 
+    var mapBtn = document.getElementById('pick-on-map');
+    if (mapBtn) mapBtn.addEventListener('click', openMapPicker);
+
+    function openMapPicker() {
+      var existing = document.querySelector('.map-picker');
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      var pickupField = form.querySelector('[name="pickup_address"]');
+      var overlay = ui.el('<div class="map-picker" role="dialog" aria-modal="true" aria-label="Set pickup on map">' +
+        '<div class="map-picker__canvas">' + mapEmbedHTML('Pickup', 'Salima, Malawi', currentLocation, null) + '</div>' +
+        '<button type="button" class="map-picker__back" data-picker-close aria-label="Back">' + ICONS.back + '</button>' +
+        '<span class="map-picker__pin">' + ICONS.pin + '</span>' +
+        '<button type="button" class="map-picker__locate" id="picker-locate" aria-label="Use my location">' + ICONS.locate + '</button>' +
+        '<div class="map-picker__loading" id="picker-loading" hidden></div>' +
+        '<div class="map-picker__sheet">' +
+          '<div class="sheet-handle"></div>' +
+          '<p class="eyebrow">Set pickup</p>' +
+          '<h2>Where are you?</h2>' +
+          '<p class="muted" id="picker-status">Centre the pin on your pickup point.</p>' +
+          '<label class="field"><span>Pickup address</span><input class="input" id="picker-address" value="' + ui.esc((pickupField && pickupField.value) || 'My current location') + '"></label>' +
+          '<button type="button" class="cta-black" id="picker-confirm">Confirm pickup</button>' +
+        '</div>' +
+      '</div>');
+      document.body.appendChild(overlay);
+      var loading = overlay.querySelector('#picker-loading');
+      var status = overlay.querySelector('#picker-status');
+      var address = overlay.querySelector('#picker-address');
+      var canvas = overlay.querySelector('.map-picker__canvas');
+
+      overlay.addEventListener('click', function (e) {
+        if (e.target.closest('[data-picker-close]')) closePicker();
+      });
+      overlay.querySelector('#picker-locate').addEventListener('click', async function () {
+        loading.hidden = false;
+        status.textContent = 'Finding your location...';
+        var loc = await captureLocation('picker-status');
+        loading.hidden = true;
+        if (loc) {
+          currentLocation = loc;
+          canvas.innerHTML = mapEmbedHTML('Pickup', 'Salima, Malawi', loc, null);
+          if (!address.value || address.value === 'PUMA ENERGY SENGABAY') address.value = 'My current location';
+        }
+      });
+      overlay.querySelector('#picker-confirm').addEventListener('click', function () {
+        if (pickupField) pickupField.value = (address.value || '').trim() || 'My current location';
+        if (currentLocation) saveLocation(currentLocation);
+        closePicker();
+        updateFare();
+        openOptionSheet();
+      });
+      function closePicker() { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
+      address.focus();
+    }
+
+    function openOptionSheet() {
+      var existing = document.querySelector('.option-sheet');
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      var fareText = (document.getElementById('fare-output') || {}).textContent || '';
+      var label = kind === 'ride' ? 'Request ride' : 'Request delivery';
+      var overlay = ui.el('<div class="option-sheet" role="dialog" aria-modal="true" aria-label="Confirm ride">' +
+        '<div class="option-sheet__backdrop" data-option-close></div>' +
+        '<div class="option-sheet__panel">' +
+          '<div class="sheet-handle"></div>' +
+          '<p class="eyebrow">Choose option</p>' +
+          '<h2>' + (kind === 'ride' ? 'Ready to ride' : 'Ready to send') + '</h2>' +
+          '<div class="option-row">' +
+            '<span class="option-row__icon">' + (kind === 'ride' ? ICONS.ride : ICONS.delivery) + '</span>' +
+            '<span class="option-row__body"><strong>' + (kind === 'ride' ? 'Standard boda' : 'Parcel delivery') + '</strong><small>Confirm details with your Biker after pickup</small></span>' +
+            '<strong class="option-row__fare">' + ui.esc(fareText) + '</strong>' +
+          '</div>' +
+          '<button type="button" class="cta-black" id="option-request">' + label + '</button>' +
+          '<button type="button" class="btn btn--ghost btn--block" data-option-close>Back to details</button>' +
+        '</div>' +
+      '</div>');
+      document.body.appendChild(overlay);
+      overlay.addEventListener('click', function (e) {
+        if (e.target.closest('[data-option-close]')) {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }
+      });
+      overlay.querySelector('#option-request').addEventListener('click', function () {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        if (form.requestSubmit) form.requestSubmit();
+        else form.dispatchEvent(new Event('submit', { cancelable: true }));
+      });
+    }
+
     // Auto-capture location when permission was previously granted.
     if (!currentLocation && navigator.permissions && navigator.permissions.query) {
       try {
@@ -466,7 +636,7 @@
       e.preventDefault();
       var v = ui.formValues(form);
       var btn = form.querySelector('button[type="submit"]');
-      btn.disabled = true; btn.textContent = 'Finding a rider...';
+      btn.disabled = true; btn.textContent = 'Finding a Biker...';
       try {
         var calc = updateFare();
         var dest = calc.dest;
@@ -529,16 +699,16 @@
     var saved = readSavedLocation();
     main().innerHTML =
       '<div class="page uber-page booking-page">' +
-        '<div class="page-head"><a href="#/services" class="back-link">‹ Services</a><h1 class="uber-title" style="margin-bottom:6px">Calculate price</h1><p class="muted">Use your location and destination to get an estimate.</p></div>' +
+        '<div class="page-head"><a href="#/services" class="back-link">' + ICONS.back + ' Services</a><h1 class="booking-title">Calculate price</h1><p class="muted">Use your location and destination to get an estimate.</p></div>' +
         '<div class="card booking-card">' +
           '<div class="location-tools"><button type="button" class="btn btn--primary btn--small" id="pc-use-location">Use my location</button><small id="pc-location-status" class="muted">' + (saved ? 'Location ready.' : 'Location needed for estimate.') + '</small></div>' +
-          '<label class="field" style="margin-top:14px"><span>Destination</span><select class="input" id="pc-destination"><option value="">Select destination</option>' + dests.map(function(d){ return '<option value="'+ui.esc(d.id)+'">'+ui.esc(d.label)+'</option>'; }).join('') + '</select></label>' +
+          '<label class="field"><span>Destination</span><select class="input" id="pc-destination"><option value="">Select destination</option>' + dests.map(function(d){ return '<option value="'+ui.esc(d.id)+'">'+ui.esc(d.label)+'</option>'; }).join('') + '</select></label>' +
           ui.field({ label: 'Or type destination name', name: 'pc_dest_text', placeholder: 'e.g. Lakeside Hotel', value: '' }) +
         '</div>' +
         '<div class="card booking-card"><div class="profile-card__head"><h3>Map</h3></div><div id="pc-map">' + mapEmbedHTML('My location', 'Salima, Malawi', saved, null) + '</div></div>' +
         '<div class="card booking-card"><div class="profile-card__head"><h3>Estimate</h3></div>' +
-          (!showPrice ? pricing.hiddenFareHtml(settings, 'ride') : '<div class="booking-fare-box" style="padding:0;background:transparent;border:0"><small style="color:#666">Estimated fare</small><strong id="pc-fare" style="font-size:34px;display:block;color:#000">Select destination</strong><small class="muted" id="pc-note">Based on your pickup location and destination.</small></div>') +
-          '<div style="margin-top:16px"><a class="cta-black" href="#/ride" id="pc-request" style="display:block;text-align:center;text-decoration:none">Request ride</a></div>' +
+          (!showPrice ? pricing.hiddenFareHtml(settings, 'ride') : '<div class="booking-fare-box"><small>Estimated fare</small><strong id="pc-fare">Select destination</strong><small class="muted" id="pc-note">Based on your pickup location and destination.</small></div>') +
+          '<div class="bottom-cta-bar"><a class="cta-black" href="#/ride" id="pc-request">Request ride</a></div>' +
         '</div>' +
       '</div>';
 
@@ -584,11 +754,12 @@
     var showProductPrices = pricing.productPricesVisible(settings);
     var query = String((ctx.query && ctx.query.q) || '');
     var products = await db.listProducts({ categorySlug: slug || undefined, q: query || undefined, activeOnly: true });
+    var featured = await db.listFeaturedProducts(10).catch(function () { return []; });
 
     main().innerHTML =
       '<div class="page page--shop uber-page">' +
         '<div class="shop-head">' +
-          '<div><a href="#/services" class="back-link">‹ Services</a><p class="eyebrow">KABAZA store</p><h1>' + (activeCat ? ui.esc(activeCat.name) : 'Shopping') + '</h1>' +
+          '<div><a href="#/services" class="back-link">' + ICONS.back + ' Services</a><p class="eyebrow">KABAZA store</p><h1>' + (activeCat ? ui.esc(activeCat.name) : 'Shopping') + '</h1>' +
           '<p class="muted">Choose a category or search for what you need.</p></div>' +
           '<a href="#/cart" class="cart-link">Cart <span class="cart-badge" id="cart-badge">' + cartCount() + '</span></a>' +
         '</div>' +
@@ -597,10 +768,11 @@
         '<div class="category-chips">' +
           chip('#/shop', 'All', !slug) +
           categories.map(function (c) {
-            return chip('#/shop/' + ui.esc(c.slug), (c.icon ? (c.icon + ' ') : '') + ui.esc(c.name), slug === c.slug);
+            return chip('#/shop/' + ui.esc(c.slug), ui.esc(c.name), slug === c.slug);
           }).join('') +
         '</div>' +
-        (!showProductPrices ? '<div class="notice notice--warn" style="margin-top:8px"><strong>Product prices hidden.</strong> You can still browse and order. <a href="#/prices">View fixed price list</a></div>' : '') +
+        featuredSection(featured, showProductPrices) +
+        (!showProductPrices ? '<div class="notice notice--warn"><strong>Product prices hidden.</strong> You can still browse and order. <a href="#/prices">View fixed price list</a></div>' : '') +
         '<div class="product-grid" id="product-grid">' +
           (products.length ? products.map(function(p){ return productCard(p, { showPrice: showProductPrices }); }).join('') : ui.empty('Nothing found', 'Try another category or search.')) +
         '</div>' +
@@ -627,20 +799,52 @@
     return '<a href="' + href + '" class="chip ' + (active ? 'is-active' : '') + '">' + label + '</a>';
   }
 
+  // -------------------------------------------------------- product detail
+  async function productDetail(ctx, session) {
+    var p = await db.getProduct(ctx.params.id);
+    if (!p) {
+      main().innerHTML = '<div class="page"><a href="#/shop" class="back-link">' + ICONS.back + ' Shop</a>' +
+        ui.empty('Product not found', 'It may have been removed.', '<a class="btn btn--primary" href="#/shop">Back to shop</a>') + '</div>';
+      return;
+    }
+    var settings = await db.getSettings().catch(function () { return {}; });
+    var showPrice = pricing.productPricesVisible(settings);
+    var badges = '';
+    if (p.age_restricted) badges += '<span class="age-badge">18+</span>';
+    if (p.is_featured) badges += '<span class="tag">Best seller</span>';
+
+    main().innerHTML =
+      '<div class="page product-detail-page">' +
+        '<a href="#/shop" class="back-link">' + ICONS.back + ' Shop</a>' +
+        '<div class="product-detail__media">' +
+          (p.image_url ? '<img src="' + ui.esc(p.image_url) + '" alt="">' :
+            '<span class="product-card__icon">' + productIcon(p) + '</span>') +
+          (badges ? '<div class="product-card__badges">' + badges + '</div>' : '') +
+        '</div>' +
+        '<h1>' + ui.esc(p.name) + '</h1>' +
+        '<p class="product-card__source">' + ui.esc(p.source_label || (p.source === 'partner' ? 'Partner shop' : 'KABAZA')) + '</p>' +
+        '<p class="product-detail__price">' + (showPrice ? ui.money(p.price) : 'Call / negotiate') + '</p>' +
+        (p.description ? '<p class="muted">' + ui.esc(p.description) + '</p>' : '') +
+        (!showPrice ? '<div class="notice notice--warn">Prices are hidden right now. Confirm the total before delivery.</div>' : '') +
+        '<button class="btn btn--primary btn--block btn--large" data-add="' + ui.esc(p.id) + '">Add to cart</button>' +
+      '</div>';
+    wireProducts();
+  }
+
   // ------------------------------------------------------------------- cart
   async function cartPage(ctx, session) {
     var totals = await cartTotals();
     var showProductPrices = pricing.productPricesVisible(totals.settings);
     main().innerHTML =
       '<div class="page page--cart">' +
-        '<div class="page-head"><a href="#/shop" class="back-link">← Continue shopping</a>' +
+        '<div class="page-head"><a href="#/shop" class="back-link">' + ICONS.back + ' Continue shopping</a>' +
           '<h1>Your cart</h1><p class="muted">' + cartCount() + ' items</p></div>' +
         (!showProductPrices && totals.items.length ? '<div class="notice notice--warn"><strong>Product prices are hidden right now.</strong> Confirm totals by call before delivery. <a href="#/prices">View fixed price list</a></div>' : '') +
         (totals.items.length ?
           '<div class="cart-layout">' +
             '<div class="cart-items">' + totals.items.map(function (item, idx) {
               return '<div class="cart-item">' +
-                '<div class="cart-item__img">' + (item.image_url ? '<img src="' + ui.esc(item.image_url) + '">' : '🛍') + '</div>' +
+                '<div class="cart-item__img">' + (item.image_url ? '<img src="' + ui.esc(item.image_url) + '">' : '<span class="product-card__icon">' + ICONS.product + '</span>') + '</div>' +
                 '<div class="cart-item__info"><strong>' + ui.esc(item.name) + '</strong>' +
                   ui.sourceBadge(item) + (item.age_restricted ? ui.ageBadge() : '') +
                   '<span class="muted">' + (showProductPrices ? ui.money(item.price) + ' each' : 'Price on confirmation') + '</span></div>' +
@@ -650,7 +854,7 @@
                   '<button class="qty-btn" data-inc="' + idx + '">+</button>' +
                 '</div>' +
                 '<strong class="cart-item__price">' + (showProductPrices ? ui.money(item.price * item.qty) : 'Call / negotiate') + '</strong>' +
-                '<button class="icon-btn cart-item__remove" data-remove="' + idx + '">×</button>' +
+                '<button class="icon-btn cart-item__remove" data-remove="' + idx + '" aria-label="Remove item">' + ICONS.trash + '</button>' +
               '</div>';
             }).join('') + '</div>' +
             '<div class="summary-card">' +
@@ -697,7 +901,7 @@
 
     main().innerHTML =
       '<div class="page page--checkout">' +
-        '<div class="page-head"><a href="#/cart" class="back-link">← Back to cart</a>' +
+        '<div class="page-head"><a href="#/cart" class="back-link">' + ICONS.back + ' Back to cart</a>' +
           '<h1>Checkout</h1><p class="muted">Almost there.</p></div>' +
         '<form id="checkout-form" class="checkout-layout">' +
           '<div>' +
@@ -708,13 +912,13 @@
               ui.field('Delivery note', 'note', { type: 'textarea', placeholder: 'Landmark, instructions…' })
             ) +
             (hasAlcohol ? '<div class="notice notice--warn">This order contains alcohol. You must be 18 or older. ' +
-              (ageVerified() ? '✓ Age confirmed.' : '<button type="button" class="link-button" id="verify-age">Verify my age</button>') + '</div>' : '') +
+              (ageVerified() ? 'Age confirmed.' : '<button type="button" class="link-button" id="verify-age">Verify my age</button>') + '</div>' : '') +
             ui.card(
               '<h3>Payment</h3>' +
               '<label class="radio-row"><input type="radio" name="payment_method" value="paychangu" checked>' +
                 '<span><strong>Mobile money</strong><small>Pay securely with PayChangu (TNM Mpamba, Airtel Money)</small></span></label>' +
               '<label class="radio-row"><input type="radio" name="payment_method" value="cash">' +
-                '<span><strong>Pay on delivery</strong><small>Pay the rider in cash when your order arrives</small></span></label>'
+                '<span><strong>Pay on delivery</strong><small>Pay the Biker in cash when your order arrives</small></span></label>'
             ) +
           '</div>' +
           '<div class="summary-card">' +
@@ -825,7 +1029,7 @@
     var tel = phone.replace(/[^\d+]/g,'');
     main().innerHTML =
       '<div class="page page--prices">' +
-        '<div class="page-head"><a href="#/home" class="back-link">← Back</a><h1>Fixed price list</h1>' +
+        '<div class="page-head"><a href="#/home" class="back-link">' + ICONS.back + ' Back</a><h1>Fixed price list</h1>' +
         '<p class="muted">Current Sengabay route prices. During fuel crises prices may be hidden in booking and negotiated by call.</p></div>' +
         (!showRide ? '<div class="notice notice--warn"><strong>Ride prices are currently hidden in the app.</strong> Use this list as reference, then confirm by phone/call before travel. <a class="btn btn--ghost btn--small" href="tel:'+tel+'">Call '+ui.esc(phone)+'</a></div>' : '') +
         ui.card('<div class="summary-row"><span>Estimate</span><strong>' + (showRide ? 'Based on pickup and destination' : 'Call / negotiate') + '</strong></div>' +
@@ -836,78 +1040,115 @@
             return '<tr><td>' + ui.esc(r.from) + '</td><td>' + ui.esc(r.to) + '</td><td><strong>' + (showRide ? ui.money(r.price) : 'Call / negotiate') + '</strong></td></tr>';
           }).join('') +
         '</tbody></table></div>' +
-        '<p class="fineprint" style="margin-top:14px">Need a custom trip? Use <a href="#/price-check">Calculate price</a> or <a href="#/ride">request a ride</a>. Call <a href="tel:'+tel+'">'+ui.esc(phone)+'</a>.</p>' +
+        '<p class="fineprint">Need a custom trip? Use <a href="#/price-check">Calculate price</a> or <a href="#/ride">request a ride</a>. Call <a href="tel:'+tel+'">'+ui.esc(phone)+'</a>.</p>' +
       '</div>';
   }
 
   async function services(ctx, session) {
     var count = cartCount();
+    var featured = await db.listFeaturedProducts(10).catch(function () { return []; });
+    var settings = await db.getSettings().catch(function () { return {}; });
+    var showProductPrices = pricing.productPricesVisible(settings);
+    var showRidePrices = pricing.ridePricesVisible(settings);
+
     main().innerHTML =
       '<div class="page uber-page">' +
         '<h1 class="uber-title">Services</h1>' +
-        '<p class="muted" style="margin:-8px 0 18px">Get moving, shop, or check a trip price.</p>' +
         '<div class="services-grid">' +
-          serviceTile('ride', 'Ride', 'Request a boda ride', '🏍') +
-          serviceTile('delivery', 'Delivery', 'Send a parcel or errand', '📦') +
-          serviceTile('shop', 'Shopping', 'Browse groceries, food & drinks', '🛍') +
-          serviceTile('price-check', 'Calculate price', 'Get an estimate from your location', '💰') +
-          serviceTile('cart', 'Cart', count ? (count + ' item' + (count===1?'':'s') + ' ready') : 'Your cart is empty', '🛒', count ? String(count) : '') +
-          serviceTile('activity', 'Activity', 'Trips and orders', '📋') +
+          serviceTile('ride', 'Ride', 'Request a boda ride', ICONS.ride) +
+          serviceTile('delivery', 'Delivery', 'Send a parcel or errand', ICONS.delivery) +
+          serviceTile('shop/food', 'Food', 'Meals and snacks', ICONS.food) +
+          serviceTile('shop/grocery', 'Groceries', 'Everyday essentials', ICONS.groceries) +
+          serviceTile('shop/alcohol', 'Drinks 18+', 'Age verified on delivery', ICONS.drinks, '18+') +
+          serviceTile('shop', 'Shop all', 'Browse the full store', ICONS.product) +
         '</div>' +
+        featuredSection(featured, showProductPrices) +
+        '<h2 class="section-title">Fixed prices</h2>' +
+        '<a class="service-row" href="#/prices">' +
+          '<span class="service-row__icon">' + ICONS.prices + '</span>' +
+          '<span class="service-row__body"><strong>View fixed routes</strong><small>' +
+            (showRidePrices ? 'Set routes and fares in Salima' : 'Fares hidden — call to confirm') + '</small></span>' +
+          '<span class="bottom-nav__icon">' + ICONS.chevron + '</span>' +
+        '</a>' +
+        '<a class="service-row" href="#/cart">' +
+          '<span class="service-row__icon">' + ICONS.cart + '</span>' +
+          '<span class="service-row__body"><strong>View cart</strong><small>' +
+            (count ? count + ' item' + (count === 1 ? '' : 's') + ' ready' : 'Your cart is empty') + '</small></span>' +
+          '<span class="bottom-nav__icon">' + ICONS.chevron + '</span>' +
+        '</a>' +
       '</div>';
+    wireProducts();
+    renderFloatingCart();
   }
 
   function serviceTile(path, name, sub, icon, badge) {
     return '<a class="service-tile" href="#/' + path + '">' +
-      '<div class="service-tile__top"><div class="service-tile__name">' + ui.esc(name) + '</div><div class="service-tile__icon">' + icon + '</div></div>' +
-      '<div><div class="service-tile__sub">' + ui.esc(sub) + '</div>' + (badge ? '<div style="margin-top:10px"><span class="service-tile__badge">' + ui.esc(badge) + '</span></div>' : '') + '</div>' +
+      '<div class="service-tile__top"><div class="service-tile__name">' + ui.esc(name) + '</div>' +
+      (badge ? '<span class="age-badge">' + ui.esc(badge) + '</span>' : '<div class="service-tile__icon">' + icon + '</div>') + '</div>' +
+      '<div class="service-tile__sub">' + ui.esc(sub) + '</div>' +
     '</a>';
   }
 
   async function activity(ctx, session) {
-    return orders(ctx, session, { title: 'Activity', emptyTitle: 'There is no activities', emptyBody: 'Your trips and orders will show up here.' });
+    return orders(ctx, session, { title: 'Activity', emptyTitle: 'No activity yet', emptyBody: 'Your trips and orders will show up here.' });
   }
+
+  function isActiveOrder(o) {
+    return ['pending', 'accepted', 'arriving', 'picked_up', 'in_transit'].indexOf(o.status) > -1;
+  }
+
+  function orderSections(list, settings) {
+    var active = list.filter(isActiveOrder);
+    var past = list.filter(function (o) { return !isActiveOrder(o); });
+    var html = '';
+    if (active.length) html += '<h2 class="section-title">Active</h2>' + active.map(function (o) { return orderRow(o, settings); }).join('');
+    if (past.length) html += '<h2 class="section-title">Past</h2>' + past.map(function (o) { return orderRow(o, settings); }).join('');
+    return html;
+  }
+
   async function orders(ctx, session, opts) {
     opts = opts || {};
     var list = [];
     try { list = await db.listOrders({ customerId: session.user.id }); } catch (e) { list = []; }
     var settings = {};
     try { settings = await db.getSettings(); } catch (e) { settings = {}; }
+    list.sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
+
     main().innerHTML =
       '<div class="page page--orders uber-page">' +
-        '<div class="page-head"><h1 class="uber-title" style="margin-bottom:6px">' + ui.esc(opts.title || 'Your orders') + '</h1><p class="muted">Rides, deliveries and shop orders.</p></div>' +
+        '<h1 class="uber-title">' + ui.esc(opts.title || 'Activity') + '</h1>' +
         '<div class="filter-chips">' +
           '<button class="chip is-active" data-filter="all">All</button>' +
-          '<button class="chip" data-filter="active">Active</button>' +
-          '<button class="chip" data-filter="completed">Completed</button>' +
+          '<button class="chip" data-filter="ride">Rides</button>' +
+          '<button class="chip" data-filter="delivery">Deliveries</button>' +
           '<button class="chip" data-filter="shop">Shop</button>' +
         '</div>' +
-        '<div id="orders-list">' + (list.length ? list.map(function(o){ return orderRow(o, settings); }).join('') :
-          ui.empty(opts.emptyTitle || 'No orders yet', opts.emptyBody || 'Book a ride or shop to see your orders here.', '<a class="btn btn--primary" href="#/home">Get started</a>')) + '</div>' +
+        '<div id="orders-list">' + (list.length ? orderSections(list, settings) :
+          ui.empty(opts.emptyTitle || 'No activity yet', opts.emptyBody || 'Book a ride or shop to see your orders here.', '<a class="btn btn--primary" href="#/home">Get started</a>')) + '</div>' +
       '</div>';
 
     ui.on(main(), 'click', '[data-filter]', function (e, btn) {
       ui.qsa('[data-filter]', main()).forEach(function (b) { b.classList.remove('is-active'); });
       btn.classList.add('is-active');
       var f = btn.getAttribute('data-filter');
-      var filtered = list.filter(function (o) {
-        if (f === 'all') return true;
-        if (f === 'active') return ['pending', 'accepted', 'arriving', 'picked_up', 'in_transit'].indexOf(o.status) > -1;
-        if (f === 'completed') return o.status === 'completed';
-        return o.kind === f;
-      });
-      document.getElementById('orders-list').innerHTML = filtered.length ? filtered.map(function (o) { return orderRow(o, settings); }).join('') : ui.empty('Nothing here', 'Try another filter.');
+      var filtered = f === 'all' ? list : list.filter(function (o) { return o.kind === f; });
+      document.getElementById('orders-list').innerHTML = filtered.length ? orderSections(filtered, settings) : ui.empty('Nothing here', 'Try another filter.');
     });
   }
 
   function orderRow(o) {
-    var icon = o.kind === 'ride' ? '🏍' : o.kind === 'delivery' ? '📦' : '🛍';
-    return '<a class="order-row" href="#/orders/' + ui.esc(o.id) + '">' +
-      '<span class="order-row__icon">' + icon + '</span>' +
-      '<span class="order-row__main"><strong>' + ui.esc(o.kind === 'shop' ? (o.age_verified ? 'Shop order · 18+' : 'Shop order') : o.kind.charAt(0).toUpperCase() + o.kind.slice(1)) + '</strong>' +
-        '<small>' + ui.esc(o.dropoff_address || '—') + '</small>' +
-        '<small class="muted">' + ui.date(o.created_at) + '</small></span>' +
-      '<span class="order-row__right">' + ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></span>' +
+    var icon = o.kind === 'ride' ? ICONS.ride : o.kind === 'delivery' ? ICONS.delivery : ICONS.product;
+    var d = new Date(o.created_at);
+    var day = ui.date(o.created_at, { day: 'numeric', month: 'short', year: 'numeric' });
+    var time = isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-MW', { hour: '2-digit', minute: '2-digit' });
+    return '<a class="activity-card" href="#/orders/' + ui.esc(o.id) + '">' +
+      '<span class="activity-card__icon">' + icon + '</span>' +
+      '<span class="activity-card__main">' +
+        '<strong>' + ui.esc(o.kind === 'shop' ? (o.age_verified ? 'Shop order · 18+' : 'Shop order') : o.kind.charAt(0).toUpperCase() + o.kind.slice(1)) + '</strong>' +
+        '<small>' + ui.esc(o.dropoff_address || o.pickup_address || '—') + '</small>' +
+        '<small class="muted">' + ui.esc(day) + (time ? ' · ' + ui.esc(time) : '') + '</small>' +
+      '</span>' +
+      '<span class="activity-card__right">' + ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></span>' +
     '</a>';
   }
 
@@ -923,7 +1164,7 @@
 
     main().innerHTML =
       '<div class="page page--order-detail">' +
-        '<div class="page-head"><a href="#/orders" class="back-link">← All orders</a>' +
+        '<div class="page-head"><a href="#/orders" class="back-link">' + ICONS.back + ' All orders</a>' +
           '<h1>' + (order.kind === 'ride' ? 'Ride' : order.kind === 'delivery' ? 'Delivery' : 'Order') + ' details</h1>' +
           '<p class="muted">' + ui.date(order.created_at) + ' · ' + ui.esc(order.id) + '</p></div>' +
         '<div class="detail-layout">' +
@@ -932,17 +1173,17 @@
               '<div class="detail-status"><h2>' + ui.statusPill(order.status) + '</h2>' +
                 '<span class="muted">' + ui.esc(order.payment_status) + '</span></div>' +
               '<div class="route-detail">' +
-                '<div><span class="dot dot--green"></span><div><small>Pickup</small><strong>' + ui.esc(order.pickup_address) + '</strong></div></div>' +
-                '<div><span class="dot dot--lime"></span><div><small>Destination</small><strong>' + ui.esc(order.dropoff_address) + '</strong></div></div>' +
+                '<div><span class="dot"></span><div><small>Pickup</small><strong>' + ui.esc(order.pickup_address) + '</strong></div></div>' +
+                '<div><span class="dot"></span><div><small>Destination</small><strong>' + ui.esc(order.dropoff_address) + '</strong></div></div>' +
               '</div>' +
               (order.notes ? '<p class="muted">' + ui.esc(order.notes) + '</p>' : '') +
-              (rider ? '<div class="rider-card">' + ui.avatar('Rider', '', 44) +
-                '<div><strong>Your rider</strong><small>' + ui.esc(rider.vehicle_type || 'Boda') + ' · ' + ui.esc(rider.plate_number || '') + '</small></div>' +
-                '<span class="rating">★ ' + Number(rider.rating || 5).toFixed(1) + '</span></div>' : '') +
+              (rider ? '<div class="rider-card">' + ui.avatar('Biker', '', 44) +
+                '<div><strong>Your Biker</strong><small>' + ui.esc(rider.vehicle_type || 'Boda') + ' · ' + ui.esc(rider.plate_number || '') + '</small></div>' +
+                '<span class="rating">' + ICONS.star + ' ' + Number(rider.rating || 5).toFixed(1) + '</span></div>' : '') +
               (order.payment_status !== 'paid' && order.payment_method === 'paychangu' && !hide ?
                 '<div class="pay-block"><button class="btn btn--primary btn--block btn--large" id="pay-now">Pay ' + ui.money(order.total) + ' with mobile money</button>' +
                 '<p class="fineprint" id="pay-stage"></p></div>' :
-                '<div class="notice notice--success">' + (order.payment_status === 'paid' ? '✓ Payment confirmed' : (hide ? 'Confirm fare by call / in person' : 'Pay on delivery')) + '</div>')
+                '<div class="notice notice--success">' + (order.payment_status === 'paid' ? 'Payment confirmed' : (hide ? 'Confirm fare by call / in person' : 'Pay on delivery')) + '</div>')
             ) +
             (items.length ? ui.card('<h3>Items</h3>' + items.map(function (i) {
               return '<div class="summary-row"><span>' + ui.esc(i.qty) + '× ' + ui.esc(i.name_snapshot) + '<br>' + ui.sourceBadge(i) + '</span>' +
@@ -971,6 +1212,7 @@
                   (ev.note ? '<p class="muted">' + ui.esc(ev.note) + '</p>' : '') +
                   '<small>' + ui.date(ev.created_at) + '</small></div></div>';
               }).join('') + '</div>') +
+              (items.length ? ui.card('<button class="btn btn--ghost btn--block" id="reorder-order">Reorder these items</button>') : '') +
           '</div>' +
         '</div>' +
       '</div>';
@@ -983,48 +1225,67 @@
   async function profile(ctx, session) {
     var p = session.profile || {};
     var demo = KBZ.app && KBZ.app.isDemo && KBZ.app.isDemo();
-    var settings = await db.getSettings().catch(function(){ return {}; });
+    var joined = p.created_at ? new Date(p.created_at).getFullYear() : new Date().getFullYear();
     main().innerHTML =
       '<div class="page uber-page profile-page">' +
         '<h1 class="uber-title">My Profile</h1>' +
-        '<div class="profile-hero profile-hero--uber">' +
-          '<label class="avatar-upload" title="Change photo">' + ui.avatar(p.full_name, p.avatar_url, 72) +
-            '<input type="file" id="avatar-input" accept="image/*" style="display:none">' +
-            '<span class="avatar-upload__badge">Edit</span>' +
-          '</label>' +
+        '<div class="profile-hero">' +
           '<div class="profile-hero__meta">' +
             '<h2>' + ui.esc(p.full_name || 'Customer') + '</h2>' +
-            '<p>' + ui.esc(p.phone || p.email || '') + '</p>' +
-            (p.city ? '<p class="muted" style="margin-top:4px">' + ui.esc(p.city) + '</p>' : '') +
+            '<p>Joined ' + ui.esc(String(joined)) + '</p>' +
+            '<div class="profile-meta">' +
+              '<span class="pill">Salima</span>' +
+              (p.phone ? '<span class="pill">Verified</span>' : '') +
+              (demo ? '<span class="pill pill--warning">DEMO</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<label class="avatar-upload" title="Change photo">' + ui.avatar(p.full_name, p.avatar_url, 72) +
+            '<input type="file" id="avatar-input" accept="image/*" class="visually-hidden">' +
+            '<span class="avatar-upload__badge">Edit</span>' +
+          '</label>' +
+        '</div>' +
+
+        '<div class="quick-actions">' +
+          quickAction('Help', ICONS.location, "location.hash='#/activity'") +
+          quickAction('Wallet', ICONS.prices, "location.hash='#/prices'") +
+          quickAction('Activity', ICONS.activity, "location.hash='#/activity'") +
+          quickAction('Messages', ICONS.search, "window.location.href='tel:" + ui.esc(((window.KBZ_CONFIG || {}).supportPhone) || '+265999008305') + "'") +
+        '</div>' +
+
+        '<div class="card profile-card">' +
+          '<div class="settings-list">' +
+            settingsRow('Personal details', 'Edit your info', '#profile-edit', 'profile') +
+            settingsRow('Safety checkup', 'Account and trip safety', '#/activity', 'shield') +
+            settingsRow('Privacy checkup', 'Control your data', '../terms.html', 'privacy', true) +
           '</div>' +
         '</div>' +
 
         '<div class="card profile-card">' +
-          '<div class="profile-card__head"><h3>Personal details</h3><span class="muted">Edit your info</span></div>' +
+          '<div class="profile-card__head"><h3>More</h3></div>' +
+          '<div class="settings-list">' +
+            settingsRow('KABAZA Food', 'Meals and snacks', '#/shop/food', 'food') +
+            settingsRow('KABAZA Groceries', 'Everyday essentials', '#/shop/grocery', 'groceries') +
+            settingsRow('KABAZA Biker', 'Rides and deliveries', '#/ride', 'ride') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="section-divider"></div>' +
+        '<div class="settings-list">' +
+          settingsRow('Legal', 'Terms and privacy', '../terms.html', 'privacy', true) +
+          '<button class="settings-row settings-row--danger" id="signout-btn" type="button"><span class="settings-row__icon">' + profileIcon('logout') + '</span><span>Sign out</span></button>' +
+        '</div>' +
+        '<p class="muted app-version">v' + ui.esc((window.KBZ_CONFIG||{}).version||'1.0.0') + '</p>' +
+
+        '<details class="card profile-card" id="profile-edit">' +
+          '<summary class="profile-summary">Edit personal details</summary>' +
           '<form id="profile-form" class="form-grid">' +
             ui.field({ label: 'Full name', name: 'full_name', value: p.full_name || '', required: true }) +
             ui.field({ label: 'Phone number', name: 'phone', value: p.phone || '', placeholder: '+265...', required: true }) +
             ui.field({ label: 'Default city', name: 'city', value: p.city || 'Salima' }) +
             '<div class="form-actions"><button class="btn btn--primary" type="submit">Save changes</button></div>' +
           '</form>' +
-        '</div>' +
-
-        '<div class="card profile-card">' +
-          '<div class="profile-card__head"><h3>Account</h3></div>' +
-          '<div class="settings-list">' +
-            '<a class="settings-row" href="#/activity"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/></svg></span><span>Activity</span><span class="settings-row__chev">›</span></a>' +
-            '<a class="settings-row" href="#/orders"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18M6 7V5h12v2M6 7l1 12h10l1-12"/></svg></span><span>Orders</span><span class="settings-row__chev">›</span></a>' +
-            '<a class="settings-row" href="#/prices"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.7"/></svg></span><span>Fixed prices</span><span class="settings-row__chev">›</span></a>' +
-            '<a class="settings-row" href="tel:' + ui.esc(((window.KBZ_CONFIG || {}).supportPhone) || '+265999008305') + '"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.9v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.17 12.81 19.8 19.8 0 0 1 1.11 4.14 2 2 0 0 1 3.09 2h3a2 2 0 0 1 2 1.72c.13 1 .37 1.98.72 2.92a2 2 0 0 1-.45 2.11L7.09 10a16 16 0 0 0 6.91 6.91l1.27-1.27a2 2 0 0 1 2.11-.45c.94.35 1.92.59 2.92.72A2 2 0 0 1 22 16.9z"/></svg></span><span>Support</span><span class="settings-row__chev">›</span></a>' +
-            '<a class="settings-row" href="../terms.html" target="_blank" rel="noopener"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 5-3 7.5-7 9-4-1.5-7-4-7-9V6l7-3z"/></svg></span><span>Terms & privacy</span><span class="settings-row__chev">›</span></a>' +
-            (demo ? '<button class="settings-row" id="switch-role-btn" type="button"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3l4 4-4 4"/><path d="M20 7H9"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h11"/></svg></span><span>Switch role (demo)</span><span class="settings-row__chev">›</span></button>' : '') +
-          '</div>' +
-        '</div>' +
-
-        '<div class="profile-logout-wrap">' +
-          '<button class="btn btn--ghost btn--danger btn--block" id="signout-btn" type="button">Log out</button>' +
-          '<p class="muted" style="margin-top:10px;text-align:center;font-size:13px">KABAZA v' + ui.esc((window.KBZ_CONFIG||{}).version||'1.0.0') + '</p>' +
-        '</div>' +
+        '</details>' +
+        (demo ? '<button class="btn btn--ghost btn--block" id="switch-role-btn" type="button">Switch role (demo)</button>' : '') +
       '</div>';
 
     var sr = document.getElementById('switch-role-btn');
@@ -1062,7 +1323,7 @@
   }
 
   KBZ.customer = {
-    home: home, ride: ride, delivery: delivery, shop: shop,
+    home: home, ride: ride, delivery: delivery, shop: shop, productDetail: productDetail,
     cart: cartPage, checkout: checkout, orders: orders, activity: activity,
     orderDetail: orderDetail, profile: profile, services: services, priceCheck: priceCheck,
     cartCount: cartCount, updateCartBadge: updateCartBadge, addToCart: addToCart

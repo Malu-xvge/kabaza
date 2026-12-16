@@ -114,8 +114,8 @@
           '<div class="pay-sheet__amount">' + ui.money(order.total) + '</div>' +
           '<p class="muted">Pay with mobile money · <strong>' + ui.esc(order.order_number || order.id) + '</strong></p>' +
           '<div class="pay-sheet__methods">' +
-            '<button class="pay-method" data-method="TNM Mpamba">📱 TNM Mpamba</button>' +
-            '<button class="pay-method" data-method="Airtel Money">📲 Airtel Money</button>' +
+            '<button class="pay-method" data-method="TNM Mpamba">TNM Mpamba</button>' +
+            '<button class="pay-method" data-method="Airtel Money">Airtel Money</button>' +
           '</div>' +
           '<label class="field"><span>Phone number</span><input class="input" name="phone" value="+265 999 000 000"></label>' +
           '<button class="btn btn--primary btn--block" data-pay>Confirm payment</button>' +

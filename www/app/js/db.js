@@ -56,10 +56,10 @@
 
   // ---------------------------------------------------------------- demo data
   var CATEGORIES = [
-    { id: '00000000-0000-0000-0000-000000000101', name: 'Food', slug: 'food', kind: 'food', icon: '🍛', sort_order: 1 },
-    { id: '00000000-0000-0000-0000-000000000102', name: 'Groceries', slug: 'grocery', kind: 'grocery', icon: '🛒', sort_order: 2 },
-    { id: '00000000-0000-0000-0000-000000000103', name: 'Alcohol', slug: 'alcohol', kind: 'alcohol', icon: '🍺', sort_order: 3 },
-    { id: '00000000-0000-0000-0000-000000000104', name: 'Drinks', slug: 'drinks', kind: 'grocery', icon: '🥤', sort_order: 4 }
+    { id: '00000000-0000-0000-0000-000000000101', name: 'Food', slug: 'food', kind: 'food', icon: 'F', sort_order: 1 },
+    { id: '00000000-0000-0000-0000-000000000102', name: 'Groceries', slug: 'grocery', kind: 'grocery', icon: 'G', sort_order: 2 },
+    { id: '00000000-0000-0000-0000-000000000103', name: 'Alcohol', slug: 'alcohol', kind: 'alcohol', icon: 'A', sort_order: 3 },
+    { id: '00000000-0000-0000-0000-000000000104', name: 'Drinks', slug: 'drinks', kind: 'grocery', icon: 'D', sort_order: 4 }
   ];
 
   var VENDORS = [
@@ -126,7 +126,9 @@
         source: p[4],
         source_label: p[4] === 'partner' ? 'Bought from a partner shop' : 'In KABAZA stock',
         age_restricted: isAlcohol, unit: 'each',
-        created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+        is_featured: [0, 2, 5, 9, 14].indexOf(i) > -1,
+        featured_rank: [0, 2, 5, 9, 14].indexOf(i) > -1 ? [0, 2, 5, 9, 14].indexOf(i) + 1 : null,
+        created_at: new Date(Date.now() - i * 1000).toISOString(), updated_at: new Date().toISOString()
       };
     });
   }
@@ -157,7 +159,7 @@
         free_delivery_over: 25000,
         alcohol_notice: 'Alcohol is for customers aged 18 and over. We verify age on delivery.',
         support_phone: '+265 123 456 789',
-        pricing_note: 'Fares are estimates. Final fare is confirmed by your rider.',
+        pricing_note: 'Fares are estimates. Final fare is confirmed by your Biker.',
         // Pricing mode 1: distance / radius algorithm. Mode 2: admin-entered
         // fixed prices. Hidden prices always link to the fixed price list.
         pricing_mode: 'map',
@@ -597,9 +599,59 @@
     return unwrap(await needSb().from('products').select('*').eq('id', id).maybeSingle());
   }
 
+  // Best sellers only use the new columns when the migration exists. Until
+  // then the section is hidden and admin writes omit the unknown fields.
+  async function featuredColumnAvailable() {
+    if (demoMode()) return true;
+    try {
+      var res = await needSb().from('products').select('is_featured').limit(1);
+      return !res.error;
+    } catch (e) { return false; }
+  }
+
+  async function listFeaturedProducts(limit) {
+    var max = Math.max(1, Math.min(10, Number(limit || 10)));
+    if (demoMode()) {
+      return readDemo().products.filter(function (p) { return p.is_active && p.is_featured; })
+        .sort(function (a, b) {
+          var ar = Number(a.featured_rank == null ? 9999 : a.featured_rank);
+          var br = Number(b.featured_rank == null ? 9999 : b.featured_rank);
+          if (ar !== br) return ar - br;
+          return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+        }).slice(0, max);
+    }
+    if (!(await featuredColumnAvailable())) return [];
+    try {
+      var rows = unwrap(await needSb().from('products').select('*, categories!left(slug,name)')
+        .eq('is_active', true).eq('is_featured', true)
+        .order('featured_rank', { ascending: true, nullsFirst: false })
+        .order('created_at', { ascending: false }).limit(max));
+      return rows || [];
+    } catch (e) { return []; }
+  }
+
   async function saveProduct(product) {
     if (!product.id) product.id = uid('prod');
     product.updated_at = new Date().toISOString();
+    var available = await featuredColumnAvailable();
+    if (!available) {
+      delete product.is_featured;
+      delete product.featured_rank;
+    } else {
+      var existing = null;
+      if (!Object.prototype.hasOwnProperty.call(product, 'is_featured') || !Object.prototype.hasOwnProperty.call(product, 'featured_rank')) {
+        if (demoMode()) existing = readDemo().products.filter(function (p) { return p.id === product.id; })[0] || null;
+        else {
+          try {
+            existing = unwrap(await needSb().from('products').select('is_featured,featured_rank').eq('id', product.id).maybeSingle());
+          } catch (e) { existing = null; }
+        }
+      }
+      if (!Object.prototype.hasOwnProperty.call(product, 'is_featured')) product.is_featured = Boolean(existing && existing.is_featured);
+      if (!Object.prototype.hasOwnProperty.call(product, 'featured_rank')) {
+        product.featured_rank = existing && existing.featured_rank != null ? Number(existing.featured_rank) : null;
+      }
+    }
     if (demoMode()) {
       var d = readDemo();
       var idx = -1;
@@ -1012,7 +1064,8 @@
     getSession: getSession, signIn: signIn, signUp: signUp, signOut: signOut,
     setSessionFromTokens: setSessionFromTokens,
     getProfile: getProfile, updateProfile: updateProfile, createProfile: createProfile, listUsers: listUsers,
-    listProducts: listProducts, getProduct: getProduct, saveProduct: saveProduct, deleteProduct: deleteProduct,
+    listProducts: listProducts, listFeaturedProducts: listFeaturedProducts, featuredColumnAvailable: featuredColumnAvailable,
+    getProduct: getProduct, saveProduct: saveProduct, deleteProduct: deleteProduct,
     listCategories: listCategories,
     listVendors: listVendors, saveVendor: saveVendor, deleteVendor: deleteVendor,
     listZones: listZones, saveZone: saveZone,

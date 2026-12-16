@@ -71,15 +71,13 @@
         '<div class="modal-overlay">' +
           '<div class="modal" role="dialog" aria-modal="true">' +
             '<div class="modal__head"><h3>' + esc(title) + '</h3>' +
-              '<button class="icon-btn" data-close aria-label="Close">&times;</button></div>' +
+              '<button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="20" height="20"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
             '<div class="modal__body">' + (bodyHtml || '') + '</div>' +
             '<div class="modal__foot">' + (actionsHtml ||
               '<button class="btn btn--ghost" data-close>Close</button>') + '</div>' +
           '</div></div>'
       );
       function done(value) {
-        // Capture field values BEFORE the overlay is removed, otherwise callers
-        // cannot read what the user typed once the modal promise resolves.
         var scope = qs('form', overlay) || qs('.modal__body', overlay) || overlay;
         var values = formValues(scope);
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -96,8 +94,6 @@
     });
   }
 
-  // Like modal(), but resolves to { action, values } with the form fields read
-  // before the dialog closes. Use for any modal that collects input.
   function formModal(title, bodyHtml, actionsHtml) {
     return modal(title, bodyHtml, actionsHtml, true);
   }
@@ -112,12 +108,12 @@
 
   function loading(label) {
     return '<div class="empty-state"><div class="spinner"></div><p>' +
-      esc(label || 'Loading…') + '</p></div>';
+      esc(label || 'Loading...') + '</p></div>';
   }
 
   function empty(title, message, actionHtml) {
     return '<div class="empty-state">' +
-      '<div class="empty-state__icon">◌</div>' +
+      '<div class="empty-state__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="32" height="32"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>' +
       '<h3>' + esc(title) + '</h3>' +
       (message ? '<p class="muted">' + esc(message) + '</p>' : '') +
       (actionHtml || '') + '</div>';
@@ -131,7 +127,7 @@
       offline: 'Offline', online: 'Online', pending_approval: 'Awaiting approval'
     };
     return '<span class="pill pill--' + esc(status) + '">' +
-      esc(map[status] || status || '—') + '</span>';
+      esc(map[status] || String(status || '—').replace(/_/g, ' ')) + '</span>';
   }
 
   function sourceBadge(product) {
@@ -151,15 +147,14 @@
       return p.charAt(0);
     }).slice(0, 2).join('').toUpperCase();
     if (url) {
-      return '<img class="avatar" style="width:' + (size || 40) + 'px;height:' +
+      return '<img class="avatar avatar--sized" style="width:' + (size || 40) + 'px;height:' +
         (size || 40) + 'px" src="' + esc(url) + '" alt="' + esc(name) + '">';
     }
-    return '<span class="avatar avatar--initials" style="width:' + (size || 40) +
+    return '<span class="avatar avatar--initials avatar--sized" style="width:' + (size || 40) +
       'px;height:' + (size || 40) + 'px">' + esc(initials) + '</span>';
   }
 
   function field(label, name, opts) {
-    // Supports both field(label,name,opts) and field({label,name,...})
     if (label && typeof label === 'object') {
       opts = label;
       label = opts.label;
@@ -197,8 +192,6 @@
   function formValues(form) {
     var out = {};
     qsa('[name]', form).forEach(function (input) {
-      // Only the checked radio in a group contributes its value. Without this,
-      // the last radio (e.g. "cash" or "admin") would always win.
       if (input.type === 'radio' && !input.checked) return;
       out[input.name] = input.type === 'checkbox' ? input.checked : input.value.trim();
     });
@@ -216,9 +209,6 @@
   }
 
   function on(root, event, selector, handler) {
-    // Screens re-render into the same #main element. Replace any previous
-    // delegated handler for the same event/selector so a single user action
-    // never fires multiple times (which would duplicate ledger writes).
     var key = '__kbz_' + event + '_' + selector;
     var previous = root[key];
     if (previous) root.removeEventListener(event, previous);
