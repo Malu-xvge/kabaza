@@ -33,7 +33,7 @@
       free_delivery_over: Number(s.free_delivery_over || 25000),
       support_phone: s.support_phone || cfg.supportPhone || '+265 123 456 789',
       flag_fares: s.flag_fares || 'Call to agree the fare before the ride.',
-      pricing_note: s.pricing_note || 'Fares are estimates. Final fare is confirmed by your rider.'
+      pricing_note: s.pricing_note || 'Fares are estimates. Final fare is confirmed by your biker.'
     };
   }
 
@@ -98,7 +98,7 @@
     return '<div class="notice notice--warn price-hidden">' +
       '<strong>Prices are currently off.</strong>' +
       '<p>' + (context === 'ride'
-        ? 'Agree the fare with your rider by phone or in person before the trip.'
+        ? 'Agree the fare with your biker by phone or in person before the trip.'
         : 'Prices are hidden right now. Please confirm before ordering.') + '</p>' +
       '<div class="price-hidden__actions">' +
         '<a class="btn btn--ghost btn--small" href="#/prices">View fixed price list</a>' +
