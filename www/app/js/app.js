@@ -204,8 +204,6 @@
   }
   function renderLogin() {
     var app = document.getElementById('app');
-    var testAccounts = ((window.KBZ_CONFIG || {}).testAccounts || []);
-    var testModeOn = (window.KBZ_CONFIG || {}).testMode !== false;
     app.innerHTML =
       '<div class="login-page">' +
         '<div class="login-panel">' +
@@ -215,17 +213,6 @@
               '<h2>Sign in</h2>' +
               '<p class="muted">Rides, deliveries and shopping in Salima.</p>' +
             '</div>' +
-            (testModeOn && testAccounts.length ?
-              '<div class="notice notice--info"><strong>Quick test access</strong>' +
-                '<p class="muted">Tap a role to sign in instantly.</p>' +
-                '<div class="test-account-grid">' + testAccounts.map(function (a) {
-                  return '<button type="button" class="btn btn--ghost btn--small test-account-btn" data-test-role="' + ui.esc(a.role) + '">' +
-                    '<strong class="test-account-btn__label">' + ui.esc(a.label || a.role) + '</strong>' +
-                    '<small class="test-account-btn__sub">' + ui.esc(a.email) + '</small>' +
-                  '</button>';
-                }).join('') + '</div>' +
-
-              '</div>' : '') +
             '<form id="login-form" class="form-grid form-grid--single">' +
               ui.field({ label: 'Email', name: 'email', type: 'text', placeholder: 'admin@kabaza.mw', required: true }) +
               ui.field({ label: 'Password', name: 'password', type: 'password', placeholder: 'Password', required: true }) +
@@ -259,32 +246,6 @@
         ui.toast(err.message || 'Could not sign in', 'error');
         btn.disabled = false; btn.textContent = 'Sign in';
       }
-    });
-
-    ui.qsa('.test-account-btn', app).forEach(function (btn) {
-      btn.addEventListener('click', async function () {
-        var role = btn.getAttribute('data-test-role');
-        var account = testAccounts.filter(function (a) { return a.role === role; })[0];
-        if (!account) return;
-        var emailInput = form.querySelector('[name="email"]');
-        if (emailInput) emailInput.value = account.email;
-        var submitBtn = document.getElementById('login-submit');
-        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in...'; }
-        db.signIn(account.email, account.password, account.role).then(function (sess) {
-          if (!sess || !sess.profile) throw new Error('Could not sign in. Check your details and try again.');
-          session = sess;
-          if (db.cacheSession) db.cacheSession(sess);
-          var dest = sess.profile.role === 'admin' ? 'admin' : sess.profile.role === 'rider' ? 'rider' : 'home';
-          location.hash = '#/' + dest;
-          renderShell(dest);
-          ui.toast('Signed in', 'success');
-          maybePromptLocation();
-          router.resolve();
-        }).catch(function(err){
-          ui.toast(err.message || 'Could not sign in', 'error');
-          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Sign in'; }
-        });
-      });
     });
 
     var resetBtn = document.getElementById('reset-cache-btn');
@@ -582,28 +543,6 @@
     }
   }
 
-  async function switchRole() {
-    var choice = await ui.modal('Switch role',
-      '<p class="muted">Choose which side of KABAZA you want to test.</p>',
-      '<button class="btn btn--ghost" data-action="customer">Customer</button>' +
-      '<button class="btn btn--ghost" data-action="rider">Biker</button>' +
-      '<button class="btn btn--primary" data-action="admin">Admin</button>'
-    );
-    if (!choice) return;
-    if (!session || !session.profile) return;
-    try {
-      session.profile.role = choice;
-      await db.updateProfile(session.profile.id, { role: choice });
-      var dest = (choice === 'admin' ? 'admin' : choice === 'rider' ? 'rider' : 'home');
-      location.hash = '#/' + dest;
-      renderShell(dest);
-      router.resolve();
-      ui.toast('Switched to ' + (choice === 'rider' ? 'Biker' : choice === 'admin' ? 'Admin' : 'Customer'), 'success');
-    } catch (e) {
-      ui.toast(e.message || 'Could not switch role', 'error');
-    }
-  }
-
   KBZ.app = {
     boot: boot,
     session: function () { return session; },
@@ -611,7 +550,6 @@
     role: role,
     renderShell: renderShell,
     signOut: doSignOut,
-    switchRole: switchRole,
     isDemo: function () { return db.isDemo(); }
   };
 

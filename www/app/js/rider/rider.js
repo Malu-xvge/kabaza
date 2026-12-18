@@ -291,18 +291,9 @@
         '<div class="settings-list">' +
           '<button class="settings-row settings-row--danger" id="signout-btn" type="button"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span>Sign out</span></button>' +
         '</div>' +
-        (demo ? '<button class="btn btn--ghost btn--block" id="switch-role-btn" type="button">Switch role (demo)</button>' : '') +
         '<p class="muted app-version">v' + ui.esc((window.KBZ_CONFIG||{}).version||'1.0.0') + '</p>' +
       '</div>';
 
-    function settingsRow(label, sub, href, icon) {
-      return '<a class="settings-row" href="' + href + '"><span class="settings-row__icon">' + icon + '</span><span class="settings-row__body"><strong>' + ui.esc(label) + '</strong><small>' + ui.esc(sub) + '</small></span><span class="settings-row__chev">' + ICONS.back.replace('M15 18l-6-6 6-6','M9 6l6 6-6 6') + '</span></a>';
-    }
-    // replace static rows with rendered rows
-    // (we built them inline above, so no-op)
-
-    var sr = document.getElementById('switch-role-btn');
-    if (sr && KBZ.app && KBZ.app.switchRole) sr.addEventListener('click', function(e){ e.preventDefault(); KBZ.app.switchRole(); });
     var so = document.getElementById('signout-btn');
     if (so && KBZ.app && KBZ.app.signOut) so.addEventListener('click', function(e){ e.preventDefault(); KBZ.app.signOut(); });
     var avatarInput = document.getElementById('avatar-input');

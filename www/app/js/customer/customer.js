@@ -1285,11 +1285,8 @@
             '<div class="form-actions"><button class="btn btn--primary" type="submit">Save changes</button></div>' +
           '</form>' +
         '</details>' +
-        (demo ? '<button class="btn btn--ghost btn--block" id="switch-role-btn" type="button">Switch role (demo)</button>' : '') +
       '</div>';
 
-    var sr = document.getElementById('switch-role-btn');
-    if (sr && KBZ.app && KBZ.app.switchRole) sr.addEventListener('click', function(e){ e.preventDefault(); KBZ.app.switchRole(); });
     var so = document.getElementById('signout-btn');
     if (so && KBZ.app && KBZ.app.signOut) so.addEventListener('click', function(e){ e.preventDefault(); KBZ.app.signOut(); });
 
