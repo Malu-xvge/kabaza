@@ -38,6 +38,6 @@
 
     supportPhone: '+265 123 456 789',
     alcoholMinAge: 18,
-    version: '1.0.0'
+    version: '1.0.1'
   };
 })();
