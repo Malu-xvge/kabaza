@@ -7,7 +7,7 @@
   window.KBZ_CONFIG = {
     appName: 'KABAZA',
     currency: 'MWK',
-    country: 'Malawi',
+    country: '',
 
     // Paste your new KABAZA Supabase project URL and anon/publishable key here.
     // Leave supabaseUrl empty to run the full app in local demo mode.
@@ -36,8 +36,8 @@
       { role: 'customer', email: 'customer@kabaza.mw', password: '1234', label: 'Customer' }
     ],
 
-    supportPhone: '+265 123 456 789',
+    supportPhone: '+265 999 008 305',
     alcoholMinAge: 18,
-    version: '1.0.1'
+    version: '1.0.2'
   };
 })();

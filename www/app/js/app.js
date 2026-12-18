@@ -23,19 +23,19 @@
       { key: 'home', path: 'home', label: 'Home', icon: ICONS.home, match: ['home'] },
       { key: 'services', path: 'services', label: 'Services', icon: ICONS.services, match: ['services', 'ride', 'delivery', 'shop', 'product', 'cart', 'checkout', 'prices', 'price-check'] },
       { key: 'activity', path: 'activity', label: 'Activity', icon: ICONS.activity, match: ['activity', 'orders'] },
-      { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
+      { key: 'profile', path: 'profile', label: 'Profile', icon: ICONS.profile, match: ['profile'] }
     ],
     rider: [
       { key: 'home', path: 'rider', label: 'Home', icon: ICONS.home, match: ['rider'] },
       { key: 'services', path: 'rider/earnings', label: 'Services', icon: ICONS.services, match: ['rider/earnings'] },
       { key: 'activity', path: 'activity', label: 'Activity', icon: ICONS.activity, match: ['activity', 'orders'] },
-      { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
+      { key: 'profile', path: 'profile', label: 'Profile', icon: ICONS.profile, match: ['profile'] }
     ],
     admin: [
       { key: 'home', path: 'admin', label: 'Home', icon: ICONS.home, match: ['admin'] },
       { key: 'services', path: 'admin/manage', label: 'Services', icon: ICONS.manage, match: ['admin/manage', 'admin/products', 'admin/vendors', 'admin/riders', 'admin/users', 'admin/zones', 'admin/ledger', 'admin/settings'] },
       { key: 'activity', path: 'admin/orders', label: 'Activity', icon: ICONS.activity, match: ['admin/orders', 'activity', 'orders'] },
-      { key: 'profile', path: 'profile', label: 'My Profile', icon: ICONS.profile, match: ['profile'] }
+      { key: 'profile', path: 'profile', label: 'Profile', icon: ICONS.profile, match: ['profile'] }
     ]
   };
 
@@ -56,6 +56,84 @@
   function roleLabel() {
     var r = role();
     return r === 'rider' ? 'Biker' : r.charAt(0).toUpperCase() + r.slice(1);
+  }
+
+  var THEMES = [
+    { id: 'dark', name: 'Dark' },
+    { id: 'light', name: 'Light' },
+    { id: 'lakefront', name: 'Lakefront' },
+    { id: 'citynight', name: 'City Night' }
+  ];
+
+  function normalizeTheme(id) {
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return id;
+    return 'dark';
+  }
+
+  function getTheme() {
+    try { return normalizeTheme(localStorage.getItem('kbz_theme') || 'dark'); } catch (e) { return 'dark'; }
+  }
+
+  function applyTheme(id, persist) {
+    var theme = normalizeTheme(id);
+    document.documentElement.setAttribute('data-theme', theme);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#F7F7F7' : (theme === 'lakefront' ? '#18324A' : (theme === 'citynight' ? '#120F0A' : '#121212')));
+    if (persist) {
+      try { localStorage.setItem('kbz_theme', theme); } catch (e) {}
+    }
+    return theme;
+  }
+
+  function themeName(id) {
+    var theme = normalizeTheme(id);
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === theme) return THEMES[i].name;
+    return 'Dark';
+  }
+
+  function openThemePicker() {
+    var current = getTheme();
+    var body = '<div class="theme-picker">' + THEMES.map(function (t) {
+      return '<button type="button" class="theme-option' + (t.id === current ? ' is-active' : '') + '" data-theme-id="' + t.id + '">' +
+        '<span class="theme-option__swatch theme-option__swatch--' + t.id + '"><span class="theme-option__swatch-ui"></span></span>' +
+        '<span class="theme-option__name">' + t.name + '</span>' +
+        '<span class="theme-option__check">' + (t.id === current ? '?' : '') + '</span>' +
+      '</button>';
+    }).join('') + '</div>';
+    return ui.modal('Appearance', body, '<button class="btn btn--ghost" data-close>Close</button>').then(function (action) {
+      return action;
+    });
+  }
+
+  function wireThemePicker(root) {
+    (root || document).addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-open-theme-picker]');
+      if (!btn) return;
+      e.preventDefault();
+      var current = getTheme();
+      var body = '<div class="theme-picker">' + THEMES.map(function (t) {
+        return '<button type="button" class="theme-option' + (t.id === current ? ' is-active' : '') + '" data-theme-id="' + t.id + '">' +
+          '<span class="theme-option__swatch theme-option__swatch--' + t.id + '"><span class="theme-option__swatch-ui"></span></span>' +
+          '<span class="theme-option__name">' + t.name + '</span>' +
+          '<span class="theme-option__check" aria-hidden="true"></span>' +
+        '</button>';
+      }).join('') + '</div>';
+      var overlay = ui.el('<div class="modal-overlay"><div class="modal" role="dialog" aria-modal="true"><div class="modal__head"><h3>Appearance</h3><button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="20" height="20"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="modal__body">' + body + '</div></div></div>');
+      function close(){ if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
+      overlay.addEventListener('click', function (ev) {
+        if (ev.target === overlay || ev.target.closest('[data-close]')) { close(); return; }
+        var opt = ev.target.closest('[data-theme-id]');
+        if (!opt) return;
+        var selected = applyTheme(opt.getAttribute('data-theme-id'), true);
+        overlay.querySelectorAll('[data-theme-id]').forEach(function (el) {
+          var on = el.getAttribute('data-theme-id') === selected;
+          el.classList.toggle('is-active', on);
+        });
+        document.querySelectorAll('[data-theme-name]').forEach(function (el) { el.textContent = themeName(selected); });
+        try { ui.toast('Theme: ' + themeName(selected), 'success'); } catch (err) {}
+      });
+      document.body.appendChild(overlay);
+    });
   }
 
   // Hide the floating tab bar while the soft keyboard is open.
@@ -211,7 +289,7 @@
             '<a href="../index.html" class="brand brand--dark"><span class="brand__mark">K</span><span class="brand__word">KABAZA</span></a>' +
             '<div class="login-card__head">' +
               '<h2>Sign in</h2>' +
-              '<p class="muted">Rides, deliveries and shopping in Salima.</p>' +
+              '<p class="muted">Rides, deliveries and shopping in .</p>' +
             '</div>' +
             '<form id="login-form" class="form-grid form-grid--single">' +
               ui.field({ label: 'Email', name: 'email', type: 'text', placeholder: 'admin@kabaza.mw', required: true }) +
@@ -468,7 +546,9 @@
   async function boot() {
     if (booted) return;
     booted = true;
+    applyTheme(getTheme(), false);
     watchKeyboard();
+    wireThemePicker(document);
     try {
       var qp = new URLSearchParams(location.search || '');
       if (qp.get('fresh') === '1') {
@@ -551,6 +631,10 @@
     renderShell: renderShell,
     signOut: doSignOut,
     isDemo: function () { return db.isDemo(); }
+  ,
+    getTheme: getTheme,
+    applyTheme: applyTheme,
+    themeName: themeName
   };
 
   window.addEventListener('DOMContentLoaded', boot);

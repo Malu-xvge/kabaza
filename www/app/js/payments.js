@@ -146,7 +146,7 @@
         if (e.target.closest('[data-pay]')) {
           var phone = ui.qs('input[name="phone"]', overlay).value;
           if (!/^(\+?265|0)?\s?9\d{2}\s?\d{3}\s?\d{3}$/.test(phone.replace(/\s/g, ''))) {
-            ui.toast('Enter a valid Malawian phone number', 'error');
+            ui.toast('Enter a valid an phone number', 'error');
             return;
           }
           done();

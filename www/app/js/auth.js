@@ -91,7 +91,7 @@
       (opts.subtitle ? '<p class="muted">' + opts.subtitle + '</p>' : '') +
       (opts.error ? '<div class="notice notice--warn">' + ui.esc(opts.error) + '</div>' : '') +
       (opts.body || '') +
-      '<p class="auth-foot">Need help? Call ' + ui.esc((window.KBZ_CONFIG || {}).supportPhone || '+265 123 456 789') +
+      '<p class="auth-foot">Need help? Call ' + ui.esc((window.KBZ_CONFIG || {}).supportPhone || '+265 999 008 305') +
       ' | <a href="../terms.html" target="_blank" rel="noopener">Terms</a> | ' +
       '<a href="../privacy.html" target="_blank" rel="noopener">Privacy</a></p>' +
       '</div></div>';
@@ -151,7 +151,7 @@
             type: 'tel', required: true, value: s.phone || '',
             placeholder: '0999 123 456'
           }) +
-          '<p class="fineprint">Malawi numbers only. Use 0999 123 456 or +265 999 123 456.</p>' +
+          '<p class="fineprint">Use 0999 123 456 or +265 999 123 456.</p>' +
           '<button class="btn btn--primary btn--block" type="submit">Send me a code</button>' +
           '</form><button class="auth-back" id="auth-back"> Back</button>',
         error: s.error
@@ -160,7 +160,7 @@
         e.preventDefault();
         var values = ui.formValues(e.target);
         var phone = normalizePhone(values.phone);
-        if (!phone) { showError('Enter a valid Malawian number, e.g. 0999 123 456.'); return; }
+        if (!phone) { showError('Enter a valid phone number, e.g. 0999 123 456.'); return; }
         var btn = e.target.querySelector('button[type="submit"]');
         btn.disabled = true; btn.textContent = 'Sending...';
         try {
@@ -245,7 +245,7 @@
           '<p class="fineprint">No email? No problem. Your phone number works on its own.' +
           ui.field('Password *', 'password', { type: 'password', required: true, placeholder: 'At least 8 characters' }) +
           ui.field('Confirm password *', 'confirm', { type: 'password', required: true, placeholder: 'Repeat your password' }) +
-          ui.field('Town / area', 'city', { value: s.details.city || 'Salima' }) +
+          ui.field('Usual spot / area', 'usual_spot', { value: s.details.usual_spot || s.details.city || '', placeholder: 'Where you are usually found' }) +
           '<button class="btn btn--primary btn--block" type="submit">Continue</button>' +
           '</form><button class="auth-back" id="auth-back"> Back</button>',
         error: s.error
@@ -305,7 +305,7 @@
         '<div><span>Phone</span><b>' + ui.esc(maskPhone(s.phone)) + '</b></div>' +
         '<div><span>Name</span><b>' + ui.esc(s.details.fullName || '') + '</b></div>' +
         '<div><span>Email</span><b>' + ui.esc(s.details.email || 'Not provided') + '</b></div>' +
-        '<div><span>Town</span><b>' + ui.esc(s.details.city || 'Salima') + '</b></div>' +
+        '<div><span>Usual spot</span><b>' + ui.esc(s.details.usual_spot || s.details.city || 'Not provided') + '</b></div>' +
         '<div><span>Photo</span><b>' + (s.photoDataUrl ? 'Added' : 'Not added') + '</b></div>' +
         '</div>' +
         '<label class="check-row"><input type="checkbox" name="terms" id="accept-terms">' +
@@ -330,7 +330,8 @@
           fullName: s.details.fullName,
           email: s.details.email || '',
           password: s.password,
-          city: s.details.city || 'Salima',
+          city: s.details.usual_spot || s.details.city || '',
+          usual_spot: s.details.usual_spot || s.details.city || '',
           photoDataUrl: s.photoDataUrl || '',
           termsAccepted: true,
           privacyAccepted: true,
@@ -371,7 +372,7 @@
       document.getElementById('recover-phone').onsubmit = async function (e) {
         e.preventDefault();
         var phone = normalizePhone(ui.formValues(e.target).phone);
-        if (!phone) { showError('Enter a valid Malawian number.'); return; }
+        if (!phone) { showError('Enter a valid phone number.'); return; }
         var btn = e.target.querySelector('button[type="submit"]');
         btn.disabled = true; btn.textContent = 'Sending';
         try {

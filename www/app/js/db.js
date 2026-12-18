@@ -63,20 +63,20 @@
   ];
 
   var VENDORS = [
-    { id: '00000000-0000-0000-0000-000000000201', name: 'KabaZa Mart — Salima', category: 'general', logo_url: '', address: 'Town Centre, Salima', city: 'Salima', phone: '+265 111 000 001', is_active: true, is_kabaza_owned: true, created_at: new Date().toISOString() },
-    { id: '00000000-0000-0000-0000-000000000202', name: 'KabaZa Mart — Salima', category: 'general', logo_url: '', address: 'Chipoka, Salima', city: 'Salima', phone: '+265 111 000 002', is_active: true, is_kabaza_owned: true, created_at: new Date().toISOString() },
-    { id: '00000000-0000-0000-0000-000000000203', name: 'Salima Wholesale', category: 'grocery', logo_url: '', address: 'Senga Bay, Salima', city: 'Salima', phone: '+265 111 000 003', is_active: true, is_kabaza_owned: false, created_at: new Date().toISOString() },
-    { id: '00000000-0000-0000-0000-000000000204', name: 'Mama Mia Takeaway', category: 'food', logo_url: '', address: 'Main Road, Salima', city: 'Salima', phone: '+265 111 000 004', is_active: true, is_kabaza_owned: false, created_at: new Date().toISOString() },
-    { id: '00000000-0000-0000-0000-000000000205', name: 'Bottle Store 24', category: 'alcohol', logo_url: '', address: 'Chipoka, Salima', city: 'Salima', phone: '+265 111 000 005', is_active: true, is_kabaza_owned: false, created_at: new Date().toISOString() }
+    { id: '00000000-0000-0000-0000-000000000201', name: 'KabaZa Mart — ', category: 'general', logo_url: '', address: 'Town Centre', city: '', phone: '+265 111 000 001', is_active: true, is_kabaza_owned: true, created_at: new Date().toISOString() },
+    { id: '00000000-0000-0000-0000-000000000202', name: 'KabaZa Mart — ', category: 'general', logo_url: '', address: 'Market Road', city: '', phone: '+265 111 000 002', is_active: true, is_kabaza_owned: true, created_at: new Date().toISOString() },
+    { id: '00000000-0000-0000-0000-000000000203', name: 'LakesideLakeside Wholesale', category: 'grocery', logo_url: '', address: 'Main Market', city: '', phone: '+265 111 000 003', is_active: true, is_kabaza_owned: false, created_at: new Date().toISOString() },
+    { id: '00000000-0000-0000-0000-000000000204', name: 'Mama Mia Takeaway', category: 'food', logo_url: '', address: 'Main Road', city: '', phone: '+265 111 000 004', is_active: true, is_kabaza_owned: false, created_at: new Date().toISOString() },
+    { id: '00000000-0000-0000-0000-000000000205', name: 'Bottle Store 24', category: 'alcohol', logo_url: '', address: 'Market Road', city: '', phone: '+265 111 000 005', is_active: true, is_kabaza_owned: false, created_at: new Date().toISOString() }
   ];
 
   var PRODUCT_SEED = [
     // ---- Alcohol (age restricted)
-    ['Chibuku Shake Shake 500ml', 103, 1200, 201, 'kabaza', 24, 'Fermented maize drink, a Malawi classic.'],
+    ['Chibuku Shake Shake 500ml', 103, 1200, 201, 'kabaza', 24, 'Fermented maize drink, a local classic.'],
     ['Carlsberg Lager 330ml', 103, 2800, 201, 'kabaza', 36, 'Crisp premium lager.'],
     ['Castle Lager 330ml', 103, 2600, 201, 'partner', 0, 'Bought from a partner bottle store.'],
     ['Mosi Lager 330ml', 103, 2500, 205, 'partner', 0, 'Bought from a partner bottle store.'],
-    ['Malawi Gin 750ml', 103, 9500, 201, 'kabaza', 12, 'Distilled in Malawi.'],
+    ['PremiumPremium Gin 750ml', 103, 9500, 201, 'kabaza', 12, 'Premium distilled gin.'],
     ['Kuche Kuche 750ml', 103, 6800, 205, 'partner', 0, 'Bought from a partner bottle store.'],
     ['Mtika 500ml', 103, 1500, 201, 'kabaza', 40, 'Local strong beer.'],
     ['Carlsberg Special Brew 500ml', 103, 4200, 205, 'partner', 0, 'Bought from a partner bottle store.'],
@@ -85,7 +85,7 @@
     // ---- Food
     ['Nsima & Chicken Plate', 101, 5500, 204, 'partner', 0, 'Grilled chicken with nsima and greens.'],
     ['Nsima & Fish Plate', 101, 6000, 204, 'partner', 0, 'Fried fish with nsima.'],
-    ['Mandasi (6 pieces)', 101, 1200, 204, 'partner', 0, 'Malawian doughnuts.'],
+    ['Mandasi (6 pieces)', 101, 1200, 204, 'partner', 0, 'an doughnuts.'],
     ['Roasted Chicken (whole)', 101, 12000, 201, 'kabaza', 8, 'Hot and ready to eat.'],
     ['Chicken Curry & Rice', 101, 6500, 204, 'partner', 0, 'With rice and vegetables.'],
     ['Samosa (4 pieces)', 101, 1500, 204, 'partner', 0, 'Spicy potato samosas.'],
@@ -136,23 +136,23 @@
   function demoDefaults() {
     return {
       profiles: [
-        { id: 'demo-customer', role: 'customer', full_name: 'Chisomo Banda', phone: '+265 991 234 567', avatar_url: '', city: 'Salima', is_active: true, email: 'customer@kabaza.mw', created_at: new Date().toISOString() },
-        { id: 'demo-rider', role: 'rider', full_name: 'Yamikani Phiri', phone: '+265 988 111 222', avatar_url: '', city: 'Salima', is_active: true, email: 'rider@kabaza.mw', created_at: new Date().toISOString() },
-        { id: 'demo-admin', role: 'admin', full_name: 'KabaZa Operations', phone: '+265 111 000 000', avatar_url: '', city: 'Salima', is_active: true, email: 'admin@kabaza.mw', created_at: new Date().toISOString() }
+        { id: 'demo-customer', role: 'customer', full_name: 'Chisomo Banda', phone: '+265 991 234 567', avatar_url: '', city: '', is_active: true, email: 'customer@kabaza.mw', created_at: new Date().toISOString() },
+        { id: 'demo-rider', role: 'rider', full_name: 'Yamikani Phiri', phone: '+265 988 111 222', avatar_url: '', city: '', is_active: true, email: 'rider@kabaza.mw', created_at: new Date().toISOString() },
+        { id: 'demo-admin', role: 'admin', full_name: 'KabaZa Operations', phone: '+265 111 000 000', avatar_url: '', city: '', is_active: true, email: 'admin@kabaza.mw', created_at: new Date().toISOString() }
       ],
       riders: [
-        { id: '00000000-0000-0000-0000-000000000301', profile_id: 'demo-rider', vehicle_type: 'Bajaj Boxer', plate_number: 'KBZ 1234', phone: '+265 988 111 222', city: 'Salima', is_online: true, is_approved: true, lat: -13.8990, lng: 34.6020, heading: 45, rating: 4.9, total_earnings: 48200, created_at: new Date().toISOString() },
-        { id: '00000000-0000-0000-0000-000000000302', profile_id: 'demo-rider-2', vehicle_type: 'TVS HLX', plate_number: 'KBZ 5678', phone: '+265 999 333 444', city: 'Salima', is_online: false, is_approved: true, lat: -13.7667, lng: 34.6167, heading: 0, rating: 4.7, total_earnings: 31500, created_at: new Date().toISOString() }
+        { id: '00000000-0000-0000-0000-000000000301', profile_id: 'demo-rider', vehicle_type: 'Bajaj Boxer', plate_number: 'KBZ 1234', phone: '+265 988 111 222', city: '', is_online: true, is_approved: true, lat: -13.8990, lng: 34.6020, heading: 45, rating: 4.9, total_earnings: 48200, created_at: new Date().toISOString() },
+        { id: '00000000-0000-0000-0000-000000000302', profile_id: 'demo-rider-2', vehicle_type: 'TVS HLX', plate_number: 'KBZ 5678', phone: '+265 999 333 444', city: '', is_online: false, is_approved: true, lat: -13.7667, lng: 34.6167, heading: 0, rating: 4.7, total_earnings: 31500, created_at: new Date().toISOString() }
       ],
       vendors: VENDORS,
       categories: CATEGORIES,
       products: demoProducts(),
       zones: [
-        { id: '00000000-0000-0000-0000-000000000401', name: 'Salima Town Centre', city: 'Salima', center_lat: -13.8990, center_lng: 34.6020, radius_km: 8, base_fare: 800, per_km: 300, is_active: true },
-        { id: '00000000-0000-0000-0000-000000000402', name: 'Senga Bay', city: 'Salima', center_lat: -13.7667, center_lng: 34.6167, radius_km: 10, base_fare: 900, per_km: 300, is_active: true },
-        { id: '00000000-0000-0000-0000-000000000403', name: 'Chipoka', city: 'Salima', center_lat: -13.9667, center_lng: 34.5333, radius_km: 7, base_fare: 800, per_km: 350, is_active: true },
-        { id: '00000000-0000-0000-0000-000000000404', name: 'Kalimba', city: 'Salima', center_lat: -13.8800, center_lng: 34.6500, radius_km: 9, base_fare: 800, per_km: 300, is_active: true },
-        { id: '00000000-0000-0000-0000-000000000405', name: 'Salima Fresh Market', city: 'Salima', center_lat: -13.9250, center_lng: 34.5800, radius_km: 8, base_fare: 800, per_km: 320, is_active: true }
+        { id: '00000000-0000-0000-0000-000000000401', name: 'Town Centre', city: '', center_lat: -13.8990, center_lng: 34.6020, radius_km: 8, base_fare: 800, per_km: 300, is_active: true },
+        { id: '00000000-0000-0000-0000-000000000402', name: 'Lakeside', city: '', center_lat: -13.7667, center_lng: 34.6167, radius_km: 10, base_fare: 900, per_km: 300, is_active: true },
+        { id: '00000000-0000-0000-0000-000000000403', name: 'Chipoka', city: '', center_lat: -13.9667, center_lng: 34.5333, radius_km: 7, base_fare: 800, per_km: 350, is_active: true },
+        { id: '00000000-0000-0000-0000-000000000404', name: 'Kalimba', city: '', center_lat: -13.8800, center_lng: 34.6500, radius_km: 9, base_fare: 800, per_km: 300, is_active: true },
+        { id: '00000000-0000-0000-0000-000000000405', name: 'Fresh Market', city: '', center_lat: -13.9250, center_lng: 34.5800, radius_km: 8, base_fare: 800, per_km: 320, is_active: true }
       ],
       settings: {
         delivery_fee: 700,
@@ -170,14 +170,14 @@
         flag_fares: 'Call 0999 000 000 to agree the fare before the ride.'
       },
       fixedPrices: [
-        { id: 'route-mafco', from: 'PUMA ENERGY SENGABAY', to: 'MAFCO GATE', price: 8000, lat: -13.7667, lng: 34.6167 },
-        { id: 'route-lifuwu', from: 'PUMA ENERGY SENGABAY', to: 'LIFUWU MARKET', price: 8000, lat: -13.7550, lng: 34.6220 },
-        { id: 'route-parachute', from: 'PUMA ENERGY SENGABAY', to: 'PARACHUTE BATTALLION (HOME OF AIRBORNE)', price: 3000, lat: -13.7720, lng: 34.6100 },
-        { id: 'route-baobab', from: 'PUMA ENERGY SENGABAY', to: 'MKUNKHULA BAOBAB LODGE', price: 5000, lat: -13.7810, lng: 34.6280 },
-        { id: 'route-lakeside', from: 'PUMA ENERGY SENGABAY', to: 'LAKESIDE HOTEL', price: 3009, lat: -13.7630, lng: 34.6205 },
-        { id: 'route-chigolo', from: 'PUMA ENERGY SENGABAY', to: 'CHIGOLO BVC', price: 20000, lat: -13.7100, lng: 34.5500 },
-        { id: 'route-total', from: 'PUMA ENERGY SENGABAY', to: 'TOTAL ENERGIES SALIMA BOMA SEFVICE STATION', price: 15000, lat: -13.8990, lng: 34.6020 },
-        { id: 'route-maganga', from: 'PUMA ENERGY SENGABAY', to: 'MAGANGA SALIMA', price: 15000, lat: -13.8840, lng: 34.5900 }
+        { id: 'route-mafco', from: 'Main Pickup', to: 'MAFCO GATE', price: 8000, lat: -13.7667, lng: 34.6167 },
+        { id: 'route-lifuwu', from: 'Main Pickup', to: 'LIFUWU MARKET', price: 8000, lat: -13.7550, lng: 34.6220 },
+        { id: 'route-parachute', from: 'Main Pickup', to: 'PARACHUTE BATTALLION (HOME OF AIRBORNE)', price: 3000, lat: -13.7720, lng: 34.6100 },
+        { id: 'route-baobab', from: 'Main Pickup', to: 'MKUNKHULA BAOBAB LODGE', price: 5000, lat: -13.7810, lng: 34.6280 },
+        { id: 'route-lakeside', from: 'Main Pickup', to: 'LAKESIDE HOTEL', price: 3009, lat: -13.7630, lng: 34.6205 },
+        { id: 'route-chigolo', from: 'Main Pickup', to: 'CHIGOLO BVC', price: 20000, lat: -13.7100, lng: 34.5500 },
+        { id: 'route-total', from: 'Main Pickup', to: 'TOTAL ENERGIES  BOMA SEFVICE STATION', price: 15000, lat: -13.8990, lng: 34.6020 },
+        { id: 'route-maganga', from: 'Main Pickup', to: 'MAGANGA ', price: 15000, lat: -13.8840, lng: 34.5900 }
       ],
       orders: [], order_items: [], order_events: [], payments: [],
       ledger_entries: [
@@ -330,7 +330,7 @@
       if (!profile) {
         profile = {
           id: uid('usr'), role: d.demoRole || 'customer', full_name: 'KabaZa User',
-          phone: '+265 999 000 000', avatar_url: '', city: 'Salima',
+          phone: '+265 999 000 000', avatar_url: '', city: '',
           is_active: true, email: d.demoEmail, created_at: new Date().toISOString()
         };
         d.profiles.push(profile);
@@ -355,7 +355,7 @@
       var cached = getCachedSession();
       if (cached && cached.user && cached.user.id === session.user.id) profile = cached.profile;
     }
-    if (!profile) profile = { id: session.user.id, email: session.user.email, role: 'customer', full_name: session.user.email || 'KABAZA User', phone: '', city: 'Salima' };
+    if (!profile) profile = { id: session.user.id, email: session.user.email, role: 'customer', full_name: session.user.email || 'KABAZA User', phone: '', city: '' };
     var sess2 = { user: session.user, profile: profile, demo: false };
     cacheSession(sess2);
     return sess2;
@@ -372,7 +372,7 @@
         return String(p.email || '').toLowerCase() === String(test.email).toLowerCase() && p.role === test.role;
       })[0] || d.profiles.filter(function (p) { return String(p.email || '').toLowerCase() === String(test.email).toLowerCase(); })[0];
       if (!profile) {
-        profile = { id: uid('usr'), role: test.role, full_name: test.label || test.role, phone: '', avatar_url: '', city: 'Salima', is_active: true, email: test.email, created_at: new Date().toISOString() };
+        profile = { id: uid('usr'), role: test.role, full_name: test.label || test.role, phone: '', avatar_url: '', city: '', is_active: true, email: test.email, created_at: new Date().toISOString() };
         d.profiles.push(profile);
       } else {
         profile.role = test.role;
@@ -396,14 +396,14 @@
         var name = email ? email.split('@')[0].replace(/[._-]/g, ' ') : 'KabaZa User';
         profile = {
           id: uid('usr'), role: d.demoRole, full_name: name.replace(/\b\w/g, function (c) { return c.toUpperCase(); }),
-          phone: '+265 999 000 000', avatar_url: '', city: 'Salima', is_active: true,
+          phone: '+265 999 000 000', avatar_url: '', city: '', is_active: true,
           email: d.demoEmail, created_at: new Date().toISOString()
         };
         d.profiles.push(profile);
         if (d.demoRole === 'rider') {
           d.riders.push({
             id: uid('rider'), profile_id: profile.id, vehicle_type: 'Bajaj Boxer',
-            plate_number: 'KBZ 0000', phone: profile.phone, city: 'Salima',
+            plate_number: 'KBZ 0000', phone: profile.phone, city: '',
             is_online: false, is_approved: true, lat: -13.7667, lng: 34.6167,
             heading: 0, rating: 5, total_earnings: 0, created_at: new Date().toISOString()
           });
@@ -534,16 +534,40 @@
     }
   }
 
+  function profilePatchSafe(patch) {
+    var p = Object.assign({}, patch || {});
+    if (p.usual_spot && !p.city) p.city = p.usual_spot;
+    // keep usual_spot in local/demo objects but avoid sending unknown column to Supabase
+    return p;
+  }
+  function profilePatchForRemote(patch) {
+    var p = profilePatchSafe(patch);
+    // store usual spot in existing city column for schema compatibility
+    if (p.usual_spot && !p.city) p.city = p.usual_spot;
+    delete p.usual_spot;
+    return p;
+  }
+
   async function updateProfile(id, patch) {
+    var local = profilePatchSafe(patch);
     if (demoMode()) {
       var d = readDemo();
       d.profiles = d.profiles.map(function (p) {
-        return p.id === id ? Object.assign({}, p, patch) : p;
+        return p.id === id ? Object.assign({}, p, local) : p;
       });
       writeDemo(d);
       return d.profiles.filter(function (p) { return p.id === id; })[0];
     }
-    return unwrap(await needSb().from('profiles').update(patch).eq('id', id).select().single());
+    var remote = profilePatchForRemote(patch);
+    var res = await needSb().from('profiles').update(remote).eq('id', id).select().single();
+    if (res.error) {
+      // fallback: retry without any unexpected fields
+      var minimal = {};
+      Object.keys(remote).forEach(function (k) { if (['full_name','phone','avatar_url','city','role','is_active'].indexOf(k) > -1) minimal[k] = remote[k]; });
+      res = await needSb().from('profiles').update(minimal).eq('id', id).select().single();
+    }
+    var row = unwrap(res);
+    return Object.assign({}, row, local);
   }
 
   // Demo-only helper for admin-created users. In live mode profiles are created
@@ -553,7 +577,7 @@
     var d = readDemo();
     var row = Object.assign({
       id: uid('usr'), role: 'customer', full_name: 'New user',
-      phone: '', avatar_url: '', city: 'Salima', is_active: true,
+      phone: '', avatar_url: '', city: '', is_active: true,
       created_at: new Date().toISOString()
     }, profile || {});
     d.profiles.push(row);

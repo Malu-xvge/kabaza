@@ -12,7 +12,7 @@
   var LOCATION_KEY = 'kbz_last_location';
 
   var ICONS = {
-    ride: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M8 14l2-3 4-1 2 3"/><circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>',
+    ride: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M5.5 17l2-6h4l2 3h3l-1 3"/><path d="M7.5 11l1.5-3h3"/><path d="M11.5 14h3"/><path d="M9 8h2"/></svg>',
     delivery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7v-5z"/><circle cx="8" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg>',
     food: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M10 3v7M4 3v4a3 3 0 0 0 6 0V3M17 3v18"/><path d="M17 3a3 3 0 0 1 3 3v4h-3"/></svg>',
     groceries: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8z"/></svg>',
@@ -262,14 +262,13 @@
           '<div class="home-top">' +
             '<button class="location-row" id="home-location" type="button">' +
               '<span class="location-row__dot"></span>' +
-              '<span>' + (loc ? 'Salima, Malawi' : 'Choose location') + '</span>' +
+              '<span>' + (loc ? 'Current location' : 'Choose location') + '</span>' +
               '<span class="bottom-nav__icon">' + ICONS.chevron + '</span>' +
             '</button>' +
             '<a class="home-cart" href="#/cart" aria-label="Open cart">' + ICONS.cart +
               '<span class="cart-badge" id="cart-badge">0</span>' +
             '</a>' +
           '</div>' +
-          '<div class="wordmark">KABAZA</div>' +
           '<button class="search-hero" id="home-search" type="button">' +
             '<span class="search-hero__icon">' + ICONS.search + '</span>' +
             '<span class="search-hero__text">Where to?</span>' +
@@ -287,13 +286,7 @@
           '<div class="home-tiles">' +
             homeTile('ride', 'Ride', ICONS.ride) +
             homeTile('delivery', 'Delivery', ICONS.delivery) +
-            homeTile('shop/food', 'Food', ICONS.food) +
             homeTile('shop/grocery', 'Groceries', ICONS.groceries) +
-          '</div>' +
-          '<div class="chip-row">' +
-            '<a class="pill-chip" href="#/shop/alcohol">Drinks 18+</a>' +
-            '<a class="pill-chip" href="#/shop">Shop all</a>' +
-            '<a class="pill-chip" href="#/prices">Fixed prices</a>' +
           '</div>' +
           featuredSection(state.featured, showProductPrices) +
         '</div>';
@@ -369,7 +362,7 @@
     } else if (destLatLng && typeof destLatLng.lat === 'number') {
       src = 'https://www.google.com/maps?q=' + encodeURIComponent(destLatLng.lat + ',' + destLatLng.lng) + '&z=14&output=embed';
     } else {
-      var q = destLabel || originLabel || 'Salima, Malawi';
+      var q = destLabel || originLabel || 'Your destination';
       src = 'https://www.google.com/maps?q=' + encodeURIComponent(q) + '&z=13&output=embed';
     }
     return '<div class="map-card map-card--google"><iframe class="google-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="' + src + '"></iframe></div>';
@@ -406,50 +399,66 @@
     }).join('');
 
     return '<div class="page uber-page booking-page">' +
-      '<div class="page-head booking-head">' +
-        '<a href="#/home" class="back-link">' + ICONS.back + ' Back</a>' +
-        '<h1 class="booking-title">' + (isRide ? 'Plan your ride' : 'Plan your delivery') + '</h1>' +
-        '<p class="muted">Set your pickup and destination to get an estimate.</p>' +
+      '<div class="booking-topbar">' +
+        '<a href="#/home" class="booking-back" aria-label="Back">' + ICONS.back + '</a>' +
+        '<h1 class="booking-topbar__title">' + (isRide ? 'Plan your ride' : 'Plan your delivery') + '</h1>' +
+        '<span class="booking-topbar__spacer"></span>' +
       '</div>' +
       '<form id="book-form" class="book-form">' +
-        '<div class="card booking-card">' +
-          '<div class="route-inputs route-inputs--uber">' +
-            '<div class="route-line"><span class="dot"></span><div class="route-inputs__line"></div><span class="dot"></span></div>' +
-            '<div class="route-inputs__fields">' +
-              ui.field({ label: 'Pickup', name: 'pickup_address', placeholder: 'Your pickup location', required: true, value: saved ? 'My current location' : 'PUMA ENERGY SENGABAY' }) +
-              ui.field({ label: 'Destination', name: 'dropoff_address', placeholder: 'Where are you going?', required: true }) +
+        '<div class="booking-card booking-card--inputs">' +
+          '<div class="location-input-card">' +
+            '<div class="location-input-card__rail">' +
+              '<span class="location-input-card__dot"></span>' +
+              '<span class="location-input-card__line"></span>' +
+              '<span class="location-input-card__square"></span>' +
+            '</div>' +
+            '<div class="location-input-card__fields">' +
+              '<label class="location-input-row">' +
+                '<span class="location-input-row__label">Pickup</span>' +
+                '<input class="location-input-row__input" name="pickup_address" placeholder="Your pickup location" required value="' + ui.esc(saved ? 'My current location' : '') + '">' +
+              '</label>' +
+              '<div class="location-input-card__divider"></div>' +
+              '<label class="location-input-row">' +
+                '<span class="location-input-row__label">Destination</span>' +
+                '<input class="location-input-row__input" id="dropoff-input" name="dropoff_address" placeholder="Where are you going?" required>' +
+                '<button type="button" class="location-input-row__clear" id="clear-destination" aria-label="Clear destination">&times;</button>' +
+              '</label>' +
             '</div>' +
           '</div>' +
-          '<div class="location-tools">' +
-            '<div class="location-tools__row">' +
-              '<button type="button" class="btn btn--ghost btn--small" id="use-location">Use my location</button>' +
-              '<button type="button" class="btn btn--ghost btn--small" id="pick-on-map">Set on map</button>' +
-            '</div>' +
-            '<small id="location-status" class="muted">' + (saved ? 'Location ready. You can refresh it.' : 'Allow location so we can calculate your trip.') + '</small>' +
+          '<div class="booking-quick-actions">' +
+            '<button type="button" class="booking-quick-action" id="use-location">' +
+              '<span class="booking-quick-action__icon">' + ICONS.locate + '</span>' +
+              '<span class="booking-quick-action__text">Use my location</span>' +
+            '</button>' +
+            '<button type="button" class="booking-quick-action" id="pick-on-map">' +
+              '<span class="booking-quick-action__icon">' + ICONS.pin + '</span>' +
+              '<span class="booking-quick-action__text">Set location on map</span>' +
+            '</button>' +
+            '<label class="booking-quick-action booking-quick-action--select">' +
+              '<span class="booking-quick-action__icon">' + ICONS.search + '</span>' +
+              '<span class="booking-quick-action__text">Popular destinations</span>' +
+              '<select class="booking-quick-action__select" name="destination_id" id="destination-id">' + destOptions + '</select>' +
+              '<span class="booking-quick-action__chev">' + ICONS.chevron + '</span>' +
+            '</label>' +
           '</div>' +
+          '<small id="location-status" class="muted booking-location-status">' + (saved ? 'Location ready. You can refresh it.' : 'Allow location so we can calculate your trip.') + '</small>' +
         '</div>' +
 
-        '<div class="card booking-card">' +
-          '<div class="profile-card__head"><h3>Choose destination</h3></div>' +
-          '<label class="field"><span>Popular destinations</span><select class="input" name="destination_id" id="destination-id">' + destOptions + '</select></label>' +
-          '<p class="fineprint">Select a destination or type it above. Price is calculated from your pickup location to destination.</p>' +
-        '</div>' +
-
-        '<div class="card booking-card">' +
+        '<div class="booking-card">' +
           '<div class="profile-card__head"><h3>Trip details</h3></div>' +
           ui.field({ label: 'Phone number', name: 'phone', placeholder: '+265...', required: true, value: (KBZ.app.session() && KBZ.app.session().profile && KBZ.app.session().profile.phone) || '' }) +
           (!isRide ? '<div class="form-grid">' + ui.field({ label: 'What are you sending?', name: 'notes', type: 'textarea', placeholder: 'e.g. documents, parcel' }) + ui.field({ label: 'Parcel size', name: 'parcel_size', type: 'select', options: ['Small', 'Medium', 'Large'] }) + '</div>' : '') +
         '</div>' +
 
-        '<div class="card booking-card">' +
-          '<div class="profile-card__head"><h3>Map & estimate</h3><a class="link-arrow" href="#/prices">Fixed prices</a></div>' +
+        '<div class="booking-card">' +
+          '<div class="profile-card__head"><h3>Map & estimate</h3><span class="pill">Fixed prices</span></div>' +
           (!showPrice ? pricing.hiddenFareHtml(settings, 'ride') : '') +
-          '<div id="map-card">' + mapEmbedHTML('Pickup', 'Salima, Malawi', saved, null) + '</div>' +
+          '<div id="map-card">' + mapEmbedHTML('Pickup', 'Your destination', saved, null) + '</div>' +
           '<p class="fineprint" id="fare-note">' + (showPrice ? 'Estimate updates based on your pickup and destination.' : 'Prices are hidden right now. You can still request and confirm by call.') + '</p>' +
+          '<div class="booking-fare-inline" id="fare-notice"><span class="booking-fare-inline__label">Estimated fare</span><strong class="booking-fare-inline__value" id="fare-output">' + (showPrice ? 'Select destination' : 'Call / negotiate') + '</strong><small class="muted" id="fare-sub">Based on pickup and destination.</small></div>' +
         '</div>' +
 
-        '<div class="booking-bottom">' +
-          '<div class="booking-fare-box" id="fare-notice"><small>Estimated fare</small><strong id="fare-output">' + (showPrice ? 'Select destination' : 'Call / negotiate') + '</strong><small class="muted" id="fare-sub">Based on pickup and destination.</small></div>' +
+        '<div class="booking-bottom" id="booking-bottom">' +
           '<button class="cta-black" type="submit">' + (isRide ? 'Request ride' : 'Request delivery') + '</button>' +
           '<p class="fineprint booking-footnote">Cash or mobile money after confirmation.</p>' +
         '</div>' +
@@ -478,7 +487,7 @@
         // keep synced
       }
       var map = document.getElementById('map-card');
-      if (map) map.innerHTML = mapEmbedHTML(pickupLabel, (dropoffInput && dropoffInput.value) || (dest && dest.label) || 'Salima, Malawi', currentLocation, dest && typeof dest.lat === 'number' ? {lat:dest.lat,lng:dest.lng} : null);
+      if (map) map.innerHTML = mapEmbedHTML(pickupLabel, (dropoffInput && dropoffInput.value) || (dest && dest.label) || 'Your destination', currentLocation, dest && typeof dest.lat === 'number' ? {lat:dest.lat,lng:dest.lng} : null);
 
       var fare = 0;
       var note = 'Select a destination to see an estimate.';
@@ -511,7 +520,7 @@
       currentLocation = await captureLocation('location-status');
       if (currentLocation) {
         var pickup = form.querySelector('[name="pickup_address"]');
-        if (pickup && (!pickup.value || pickup.value === 'PUMA ENERGY SENGABAY')) pickup.value = 'My current location';
+        if (pickup && !pickup.value) pickup.value = 'My current location';
       }
       updateFare();
     });
@@ -536,6 +545,15 @@
       }
     });
 
+    var clearDestBtn = document.getElementById('clear-destination');
+    if (clearDestBtn) clearDestBtn.addEventListener('click', function () {
+      var dropoff = form.querySelector('[name="dropoff_address"]');
+      var destSel = form.querySelector('[name="destination_id"]');
+      if (dropoff) { dropoff.value = ''; dropoff.focus(); }
+      if (destSel) destSel.value = '';
+      updateFare();
+    });
+
     var mapBtn = document.getElementById('pick-on-map');
     if (mapBtn) mapBtn.addEventListener('click', openMapPicker);
 
@@ -544,7 +562,7 @@
       if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
       var pickupField = form.querySelector('[name="pickup_address"]');
       var overlay = ui.el('<div class="map-picker" role="dialog" aria-modal="true" aria-label="Set pickup on map">' +
-        '<div class="map-picker__canvas">' + mapEmbedHTML('Pickup', 'Salima, Malawi', currentLocation, null) + '</div>' +
+        '<div class="map-picker__canvas">' + mapEmbedHTML('Pickup', 'Your destination', currentLocation, null) + '</div>' +
         '<button type="button" class="map-picker__back" data-picker-close aria-label="Back">' + ICONS.back + '</button>' +
         '<span class="map-picker__pin">' + ICONS.pin + '</span>' +
         '<button type="button" class="map-picker__locate" id="picker-locate" aria-label="Use my location">' + ICONS.locate + '</button>' +
@@ -574,8 +592,8 @@
         loading.hidden = true;
         if (loc) {
           currentLocation = loc;
-          canvas.innerHTML = mapEmbedHTML('Pickup', 'Salima, Malawi', loc, null);
-          if (!address.value || address.value === 'PUMA ENERGY SENGABAY') address.value = 'My current location';
+          canvas.innerHTML = mapEmbedHTML('Pickup', 'Your destination', loc, null);
+          if (!address.value) address.value = 'My current location';
         }
       });
       overlay.querySelector('#picker-confirm').addEventListener('click', function () {
@@ -705,7 +723,7 @@
           '<label class="field"><span>Destination</span><select class="input" id="pc-destination"><option value="">Select destination</option>' + dests.map(function(d){ return '<option value="'+ui.esc(d.id)+'">'+ui.esc(d.label)+'</option>'; }).join('') + '</select></label>' +
           ui.field({ label: 'Or type destination name', name: 'pc_dest_text', placeholder: 'e.g. Lakeside Hotel', value: '' }) +
         '</div>' +
-        '<div class="card booking-card"><div class="profile-card__head"><h3>Map</h3></div><div id="pc-map">' + mapEmbedHTML('My location', 'Salima, Malawi', saved, null) + '</div></div>' +
+        '<div class="card booking-card"><div class="profile-card__head"><h3>Map</h3></div><div id="pc-map">' + mapEmbedHTML('My location', 'Your destination', saved, null) + '</div></div>' +
         '<div class="card booking-card"><div class="profile-card__head"><h3>Estimate</h3></div>' +
           (!showPrice ? pricing.hiddenFareHtml(settings, 'ride') : '<div class="booking-fare-box"><small>Estimated fare</small><strong id="pc-fare">Select destination</strong><small class="muted" id="pc-note">Based on your pickup location and destination.</small></div>') +
           '<div class="bottom-cta-bar"><a class="cta-black" href="#/ride" id="pc-request">Request ride</a></div>' +
@@ -717,7 +735,7 @@
     function refresh(){
       var dest = getDest();
       var text = (document.querySelector('[name=pc_dest_text]')||{}).value || '';
-      var label = (dest && dest.label) || text || 'Salima, Malawi';
+      var label = (dest && dest.label) || text || 'Your destination';
       var map = document.getElementById('pc-map');
       if (map) map.innerHTML = mapEmbedHTML('My location', label, currentLocation, dest && typeof dest.lat==='number' ? {lat:dest.lat,lng:dest.lng} : null);
       var fareEl = document.getElementById('pc-fare');
@@ -750,10 +768,22 @@
     var categories = await db.listCategories();
     var slug = ctx.params.category || '';
     var activeCat = categories.filter(function (c) { return c.slug === slug; })[0];
+    if (slug === 'grocery') activeCat = { name: 'Groceries', slug: 'grocery' };
     var settings = await db.getSettings().catch(function(){ return {}; });
     var showProductPrices = pricing.productPricesVisible(settings);
     var query = String((ctx.query && ctx.query.q) || '');
-    var products = await db.listProducts({ categorySlug: slug || undefined, q: query || undefined, activeOnly: true });
+    var products;
+    if (slug === 'grocery') {
+      var all = await db.listProducts({ q: query || undefined, activeOnly: true });
+      var groceryCat = categories.filter(function (c) { return c.slug === 'grocery'; })[0];
+      var foodCat = categories.filter(function (c) { return c.slug === 'food'; })[0];
+      products = all.filter(function (p) {
+        var cid = p.category_id || p.category;
+        return (groceryCat && cid === groceryCat.id) || (foodCat && cid === foodCat.id) || String(p.category_slug || p.category || '').toLowerCase() === 'grocery' || String(p.category_slug || p.category || '').toLowerCase() === 'food';
+      });
+    } else {
+      products = await db.listProducts({ categorySlug: slug || undefined, q: query || undefined, activeOnly: true });
+    }
     var featured = await db.listFeaturedProducts(10).catch(function () { return []; });
 
     main().innerHTML =
@@ -907,7 +937,7 @@
           '<div>' +
             ui.card(
               '<h3>Delivery details</h3>' +
-              ui.field('Delivery address', 'address', { placeholder: 'e.g. Chipoka, Salima', required: true, value: session.profile.city || '' }) +
+              ui.field('Delivery address', 'address', { placeholder: 'e.g. Chipoka, ', required: true, value: session.profile.city || '' }) +
               ui.field('Phone number', 'phone', { placeholder: '+265 999 000 000', required: true, value: session.profile.phone || '' }) +
               ui.field('Delivery note', 'note', { type: 'textarea', placeholder: 'Landmark, instructions…' })
             ) +
@@ -1030,11 +1060,11 @@
     main().innerHTML =
       '<div class="page page--prices">' +
         '<div class="page-head"><a href="#/home" class="back-link">' + ICONS.back + ' Back</a><h1>Fixed price list</h1>' +
-        '<p class="muted">Current Sengabay route prices. During fuel crises prices may be hidden in booking and negotiated by call.</p></div>' +
+        '<p class="muted">Current  route prices. During fuel crises prices may be hidden in booking and negotiated by call.</p></div>' +
         (!showRide ? '<div class="notice notice--warn"><strong>Ride prices are currently hidden in the app.</strong> Use this list as reference, then confirm by phone/call before travel. <a class="btn btn--ghost btn--small" href="tel:'+tel+'">Call '+ui.esc(phone)+'</a></div>' : '') +
         ui.card('<div class="summary-row"><span>Estimate</span><strong>' + (showRide ? 'Based on pickup and destination' : 'Call / negotiate') + '</strong></div>' +
           '<div class="summary-row"><span>Pricing mode</span><strong>' + ui.esc(sset.pricing_mode === 'fixed' ? 'Fixed route prices' : 'Map / distance') + '</strong></div>') +
-        ui.section('Sengabay fixed routes', 'Admin-managed reference prices') +
+        ui.section(' fixed routes', 'Admin-managed reference prices') +
         '<div class="table-wrap"><table class="table"><thead><tr><th>From</th><th>To</th><th>Price</th></tr></thead><tbody>' +
           fixedPrices.map(function (r) {
             return '<tr><td>' + ui.esc(r.from) + '</td><td>' + ui.esc(r.to) + '</td><td><strong>' + (showRide ? ui.money(r.price) : 'Call / negotiate') + '</strong></td></tr>';
@@ -1046,10 +1076,6 @@
 
   async function services(ctx, session) {
     var count = cartCount();
-    var featured = await db.listFeaturedProducts(10).catch(function () { return []; });
-    var settings = await db.getSettings().catch(function () { return {}; });
-    var showProductPrices = pricing.productPricesVisible(settings);
-    var showRidePrices = pricing.ridePricesVisible(settings);
 
     main().innerHTML =
       '<div class="page uber-page">' +
@@ -1057,19 +1083,8 @@
         '<div class="services-grid">' +
           serviceTile('ride', 'Ride', 'Request a boda ride', ICONS.ride) +
           serviceTile('delivery', 'Delivery', 'Send a parcel or errand', ICONS.delivery) +
-          serviceTile('shop/food', 'Food', 'Meals and snacks', ICONS.food) +
           serviceTile('shop/grocery', 'Groceries', 'Everyday essentials', ICONS.groceries) +
-          serviceTile('shop/alcohol', 'Drinks 18+', 'Age verified on delivery', ICONS.drinks, '18+') +
-          serviceTile('shop', 'Shop all', 'Browse the full store', ICONS.product) +
         '</div>' +
-        featuredSection(featured, showProductPrices) +
-        '<h2 class="section-title">Fixed prices</h2>' +
-        '<a class="service-row" href="#/prices">' +
-          '<span class="service-row__icon">' + ICONS.prices + '</span>' +
-          '<span class="service-row__body"><strong>View fixed routes</strong><small>' +
-            (showRidePrices ? 'Set routes and fares in Salima' : 'Fares hidden — call to confirm') + '</small></span>' +
-          '<span class="bottom-nav__icon">' + ICONS.chevron + '</span>' +
-        '</a>' +
         '<a class="service-row" href="#/cart">' +
           '<span class="service-row__icon">' + ICONS.cart + '</span>' +
           '<span class="service-row__body"><strong>View cart</strong><small>' +
@@ -1077,7 +1092,6 @@
           '<span class="bottom-nav__icon">' + ICONS.chevron + '</span>' +
         '</a>' +
       '</div>';
-    wireProducts();
     renderFloatingCart();
   }
 
@@ -1228,13 +1242,13 @@
     var joined = p.created_at ? new Date(p.created_at).getFullYear() : new Date().getFullYear();
     main().innerHTML =
       '<div class="page uber-page profile-page">' +
-        '<h1 class="uber-title">My Profile</h1>' +
+        '<h1 class="uber-title">Profile</h1>' +
         '<div class="profile-hero">' +
           '<div class="profile-hero__meta">' +
             '<h2>' + ui.esc(p.full_name || 'Customer') + '</h2>' +
             '<p>Joined ' + ui.esc(String(joined)) + '</p>' +
+            ((p.usual_spot || p.city) ? '<p class="muted profile-hero__spot">' + ui.esc(p.usual_spot || p.city) + '</p>' : '') +
             '<div class="profile-meta">' +
-              '<span class="pill">Salima</span>' +
               (p.phone ? '<span class="pill">Verified</span>' : '') +
               (demo ? '<span class="pill pill--warning">DEMO</span>' : '') +
             '</div>' +
@@ -1254,18 +1268,18 @@
 
         '<div class="card profile-card">' +
           '<div class="settings-list">' +
-            settingsRow('Personal details', 'Edit your info', '#profile-edit', 'profile') +
-            settingsRow('Safety checkup', 'Account and trip safety', '#/activity', 'shield') +
-            settingsRow('Privacy checkup', 'Control your data', '../terms.html', 'privacy', true) +
+            '<button class="settings-row" id="edit-profile-btn" type="button"><span class="settings-row__icon">' + profileIcon('profile') + '</span><span class="settings-row__body"><strong>Personal details</strong><small>Edit your info</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></button>' +
+            '<button class="settings-row" type="button" data-open-theme-picker="1"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 1 0 0 19c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h1.9A3.4 3.4 0 0 0 19.5 12 7.5 7.5 0 0 0 12 2.5Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span><span class="settings-row__body"><strong>Appearance</strong><small data-theme-name>' + ui.esc((KBZ.app && KBZ.app.themeName && KBZ.app.themeName((KBZ.app.getTheme && KBZ.app.getTheme()) || 'dark')) || 'Dark') + '</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></button>' +
+            settingsRow('Privacy checkup', 'Control your data', '../privacy.html', 'privacy', true) +
           '</div>' +
         '</div>' +
 
         '<div class="card profile-card">' +
           '<div class="profile-card__head"><h3>More</h3></div>' +
           '<div class="settings-list">' +
-            settingsRow('KABAZA Food', 'Meals and snacks', '#/shop/food', 'food') +
-            settingsRow('KABAZA Groceries', 'Everyday essentials', '#/shop/grocery', 'groceries') +
-            settingsRow('KABAZA Biker', 'Rides and deliveries', '#/ride', 'ride') +
+            settingsRow('KABAZA Ride', 'Rides and pickups', '#/ride', 'ride') +
+            settingsRow('KABAZA Groceries', 'Everyday essentials and food', '#/shop/grocery', 'groceries') +
+            settingsRow('KABAZA Delivery', 'Send parcels and errands', '#/delivery', 'delivery') +
           '</div>' +
         '</div>' +
 
@@ -1276,19 +1290,31 @@
         '</div>' +
         '<p class="muted app-version">v' + ui.esc((window.KBZ_CONFIG||{}).version||'1.0.0') + '</p>' +
 
-        '<details class="card profile-card" id="profile-edit">' +
-          '<summary class="profile-summary">Edit personal details</summary>' +
-          '<form id="profile-form" class="form-grid">' +
-            ui.field({ label: 'Full name', name: 'full_name', value: p.full_name || '', required: true }) +
-            ui.field({ label: 'Phone number', name: 'phone', value: p.phone || '', placeholder: '+265...', required: true }) +
-            ui.field({ label: 'Default city', name: 'city', value: p.city || 'Salima' }) +
-            '<div class="form-actions"><button class="btn btn--primary" type="submit">Save changes</button></div>' +
-          '</form>' +
-        '</details>' +
+
       '</div>';
 
     var so = document.getElementById('signout-btn');
     if (so && KBZ.app && KBZ.app.signOut) so.addEventListener('click', function(e){ e.preventDefault(); KBZ.app.signOut(); });
+    var editBtn = document.getElementById('edit-profile-btn');
+    if (editBtn) editBtn.addEventListener('click', async function () {
+      var formHtml = '<div class="form-grid">' +
+        ui.field({ label: 'Full name', name: 'full_name', value: p.full_name || '', required: true }) +
+        ui.field({ label: 'Phone number', name: 'phone', value: p.phone || '', placeholder: '+265...', required: true }) +
+        ui.field({ label: 'Usual spot / area', name: 'usual_spot', value: p.usual_spot || p.city || '', placeholder: 'Where you are usually found' }) +
+        '</div>';
+      var res = await ui.formModal('Personal details', formHtml, '<button class="btn btn--ghost" data-close type="button">Cancel</button><button class="btn btn--primary" data-action="save" type="button">Save changes</button>');
+      if (!res || res.action !== 'save') return;
+      var v = res.values || {};
+      v.city = v.usual_spot || v.city || '';
+      try {
+        await db.updateProfile(session.user.id, v);
+        session.profile = Object.assign({}, session.profile, v);
+        ui.toast('Profile saved', 'success');
+        profile(ctx, session);
+      } catch (err) {
+        ui.toast(err.message || 'Could not save profile', 'error');
+      }
+    });
 
     var avatarInput = document.getElementById('avatar-input');
     if (avatarInput) avatarInput.addEventListener('change', async function (e) {
@@ -1305,18 +1331,7 @@
       }
     });
 
-    document.getElementById('profile-form').addEventListener('submit', async function (e) {
-      e.preventDefault();
-      var v = ui.formValues(e.target);
-      try {
-        await db.updateProfile(session.user.id, v);
-        session.profile = Object.assign({}, session.profile, v);
-        ui.toast('Profile saved', 'success');
-        profile(ctx, session);
-      } catch (err) {
-        ui.toast(err.message || 'Could not save profile', 'error');
-      }
-    });
+
   }
 
   KBZ.customer = {

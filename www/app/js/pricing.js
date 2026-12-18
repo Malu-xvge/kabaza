@@ -8,17 +8,17 @@
   var KBZ = window.KBZ || (window.KBZ = {});
   var cfg = window.KBZ_CONFIG || {};
 
-  // Fixed Sengabay routes (source list from operations). Stored in demo DB /
+  // Fixed  routes (source list from operations). Stored in demo DB /
   // Supabase settings as fixed_prices so admin can adjust them without code.
   var DEFAULT_ROUTES = [
-    { id: 'route-mafco', from: 'PUMA ENERGY SENGABAY', to: 'MAFCO GATE', price: 8000, lat: -13.7667, lng: 34.6167 },
-    { id: 'route-lifuwu', from: 'PUMA ENERGY SENGABAY', to: 'LIFUWU MARKET', price: 8000, lat: -13.7550, lng: 34.6220 },
-    { id: 'route-parachute', from: 'PUMA ENERGY SENGABAY', to: 'PARACHUTE BATTALLION (HOME OF AIRBORNE)', price: 3000, lat: -13.7720, lng: 34.6100 },
-    { id: 'route-baobab', from: 'PUMA ENERGY SENGABAY', to: 'MKUNKHULA BAOBAB LODGE', price: 5000, lat: -13.7810, lng: 34.6280 },
-    { id: 'route-lakeside', from: 'PUMA ENERGY SENGABAY', to: 'LAKESIDE HOTEL', price: 3009, lat: -13.7630, lng: 34.6205 },
-    { id: 'route-chigolo', from: 'PUMA ENERGY SENGABAY', to: 'CHIGOLO BVC', price: 20000, lat: -13.7100, lng: 34.5500 },
-    { id: 'route-total', from: 'PUMA ENERGY SENGABAY', to: 'TOTAL ENERGIES SALIMA BOMA SEFVICE STATION', price: 15000, lat: -13.8990, lng: 34.6020 },
-    { id: 'route-maganga', from: 'PUMA ENERGY SENGABAY', to: 'MAGANGA SALIMA', price: 15000, lat: -13.8840, lng: 34.5900 }
+    { id: 'route-mafco', from: 'Main Pickup', to: 'MAFCO GATE', price: 8000, lat: -13.7667, lng: 34.6167 },
+    { id: 'route-lifuwu', from: 'Main Pickup', to: 'LIFUWU MARKET', price: 8000, lat: -13.7550, lng: 34.6220 },
+    { id: 'route-parachute', from: 'Main Pickup', to: 'PARACHUTE BATTALLION (HOME OF AIRBORNE)', price: 3000, lat: -13.7720, lng: 34.6100 },
+    { id: 'route-baobab', from: 'Main Pickup', to: 'MKUNKHULA BAOBAB LODGE', price: 5000, lat: -13.7810, lng: 34.6280 },
+    { id: 'route-lakeside', from: 'Main Pickup', to: 'LAKESIDE HOTEL', price: 3009, lat: -13.7630, lng: 34.6205 },
+    { id: 'route-chigolo', from: 'Main Pickup', to: 'CHIGOLO BVC', price: 20000, lat: -13.7100, lng: 34.5500 },
+    { id: 'route-total', from: 'Main Pickup', to: 'TOTAL ENERGIES  BOMA SEFVICE STATION', price: 15000, lat: -13.8990, lng: 34.6020 },
+    { id: 'route-maganga', from: 'Main Pickup', to: 'MAGANGA ', price: 15000, lat: -13.8840, lng: 34.5900 }
   ];
 
   function normalizeSettings(settings) {
@@ -70,7 +70,7 @@
 
   function routeLabel(route) {
     if (!route) return '';
-    return String(route.from || 'Sengabay') + ' → ' + String(route.to || '');
+    return String(route.from || '') + ' → ' + String(route.to || '');
   }
 
   function routeMatches(route, from, to) {

@@ -197,7 +197,7 @@
       ui.field('Vehicle type', 'vehicle_type', { value: 'Bajaj Boxer' }) +
       ui.field('Plate number', 'plate_number', { placeholder: 'KBZ 1234' }) +
       ui.field('Phone', 'phone', { value: session.profile.phone || '' }) +
-      ui.field('City', 'city', { value: session.profile.city || 'Salima' }),
+      ui.field('City', 'city', { value: session.profile.city || '' }),
       '<button class="btn btn--ghost" data-close>Cancel</button>' +
       '<button class="btn btn--primary" data-action="save">Save</button>'
     ).then(async function (result) {
@@ -263,7 +263,7 @@
     var joined = p.created_at ? new Date(p.created_at).getFullYear() : new Date().getFullYear();
     main().innerHTML =
       '<div class="page uber-page profile-page">' +
-        '<h1 class="uber-title">My Profile</h1>' +
+        '<h1 class="uber-title">Profile</h1>' +
         '<div class="profile-hero">' +
           '<div class="profile-hero__meta"><h2>' + ui.esc(p.full_name || 'Biker') + '</h2><p>Joined ' + ui.esc(String(joined)) + '</p>' +
             '<div class="profile-meta"><span class="pill">' + ui.esc((rider && rider.is_approved) ? 'Approved' : 'Pending approval') + '</span>' + (demo ? '<span class="pill pill--warning">DEMO</span>' : '') + '</div></div>' +
@@ -275,13 +275,14 @@
         '<div class="card profile-card"><div class="settings-list">' +
           settingsRow('Activity', 'Your jobs and trips', '#/activity', ICONS.activity) +
           settingsRow('Earnings', 'Balance and payouts', '#/rider/earnings', ICONS.money) +
-          settingsRow('Fixed prices', 'Service pricing', '#/prices', ICONS.nav) +
+          settingsRow('Service pricing', 'View fare guide', '#/prices', ICONS.nav) +
+          '<button class="settings-row" type="button" data-open-theme-picker="1"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 1 0 0 19c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h1.9A3.4 3.4 0 0 0 19.5 12 7.5 7.5 0 0 0 12 2.5Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span><span class="settings-row__body"><strong>Appearance</strong><small data-theme-name>' + ui.esc((KBZ.app && KBZ.app.themeName && KBZ.app.themeName((KBZ.app.getTheme && KBZ.app.getTheme()) || 'dark')) || 'Dark') + '</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></button>' +
         '</div></div>' +
         '<div class="card profile-card"><div class="profile-card__head"><h3>Biker details</h3></div>' +
           '<form id="profile-form" class="form-grid">' +
             ui.field({ label: 'Full name', name: 'full_name', value: p.full_name || '', required: true }) +
             ui.field({ label: 'Phone number', name: 'phone', value: p.phone || '', placeholder: '+265...', required: true }) +
-            ui.field({ label: 'City', name: 'city', value: p.city || 'Salima' }) +
+            ui.field({ label: 'Usual spot / rank', name: 'usual_spot', value: p.usual_spot || p.city || '', placeholder: 'Where you are usually found' }) +
             '<div class="form-actions"><button class="btn btn--primary" type="submit">Save changes</button></div>' +
           '</form>' +
           '<div class="summary-row"><span>Vehicle</span><strong>' + ui.esc((rider && rider.vehicle_type) || '—') + '</strong></div>' +
@@ -306,6 +307,7 @@
     document.getElementById('profile-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       var v = ui.formValues(e.target);
+      v.city = v.usual_spot || v.city || '';
       try { await db.updateProfile(session.user.id, v); session.profile = Object.assign({}, session.profile, v); ui.toast('Profile saved', 'success'); profile(ctx, session); }
       catch (err) { ui.toast(err.message || 'Could not save profile', 'error'); }
     });

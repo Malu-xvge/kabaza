@@ -526,7 +526,7 @@
           ui.field('Vehicle type', 'vehicle_type', { value: 'Bajaj Boxer' }) +
           ui.field('Plate number', 'plate_number') +
         '</div>' +
-        ui.field('City', 'city', { value: 'Salima' }),
+        ui.field('City', 'city', { value: '' }),
         '<button class="btn btn--ghost" data-close>Cancel</button><button class="btn btn--primary" data-action="ok">Add</button>');
       if (!choice || choice.action !== 'ok') return;
       var v = choice.values;
@@ -608,7 +608,7 @@
   async function zoneForm(zone, session) {
     var html =
       ui.field('Zone name', 'name', { value: zone && zone.name, required: true }) +
-      ui.field('City', 'city', { value: (zone && zone.city) || 'Salima' }) +
+      ui.field('City', 'city', { value: (zone && zone.city) || '' }) +
       '<div class="form-grid">' +
         ui.field('Centre latitude', 'center_lat', { type: 'number', step: '0.0001', value: (zone && zone.center_lat) || -13.9626 }) +
         ui.field('Centre longitude', 'center_lng', { type: 'number', step: '0.0001', value: (zone && zone.center_lng) || 33.7741 }) +
@@ -694,12 +694,12 @@
           '<label class="check-row"><input type="checkbox" name="hide_product_prices"' + (productHidden ? ' checked' : '') + '> Hide product/shop prices too</label>' +
           '<div class="form-actions"><button class="btn btn--primary" type="submit">Save pricing settings</button></div>' +
         '</form>' +
-        '<p class="fineprint">Map estimates use Google Maps with your pickup location and chosen destination. Fixed Sengabay routes stay available as admin-managed reference prices.</p>') +
-      ui.card('<div class="section-head section-head--compact"><div><h3>Fixed route prices (Sengabay)</h3><p class="muted">Used in fixed-price mode and shown as reference when prices are hidden.</p></div><button class="btn btn--ghost btn--small" id="add-fixed-route">+ Add route</button></div>' +
+        '<p class="fineprint">Map estimates use Google Maps with your pickup location and chosen destination. Fixed  routes stay available as admin-managed reference prices.</p>') +
+      ui.card('<div class="section-head section-head--compact"><div><h3>Fixed route prices ()</h3><p class="muted">Used in fixed-price mode and shown as reference when prices are hidden.</p></div><button class="btn btn--ghost btn--small" id="add-fixed-route">+ Add route</button></div>' +
         '<div class="table-wrap"><table class="table"><thead><tr><th>From</th><th>To</th><th>Price (MWK)</th><th>Actions</th></tr></thead><tbody id="fixed-routes-body">' +
           fixedPrices.map(function (r) { return fixedRouteRow(r); }).join('') +
         '</tbody></table></div>' +
-        (fixedPrices.length ? '' : '<p class="muted">No fixed routes yet. Add the Sengabay routes you are using.</p>')) +
+        (fixedPrices.length ? '' : '<p class="muted">No fixed routes yet. Add the  routes you are using.</p>')) +
       ui.card('<h3>Payment service</h3>' +
         '<p class="muted">Payment API base: <code>' + ui.esc(cfg.paymentApiBase || 'not configured') + '</code></p>' +
         '<p class="fineprint">Set PAYCHANGU_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY on the server — never in this app.</p>'));
@@ -740,7 +740,7 @@
   }
 
   async function fixedRouteForm(route, ctx, session) {
-    var html = ui.field('From', 'from', { value: (route && route.from) || 'PUMA ENERGY SENGABAY', required: true }) +
+    var html = ui.field('From', 'from', { value: (route && route.from) || 'Main pickup', required: true }) +
       ui.field('To / destination', 'to', { value: route && route.to, required: true, placeholder: 'e.g. MAFCO GATE' }) +
       ui.field('Price (MWK)', 'price', { type: 'number', value: route ? route.price : '', required: true }) +
       '<div class="form-grid">' +
@@ -754,7 +754,7 @@
       var v = result.values;
       if (!v.to || !v.price) { ui.toast('Destination and price are required', 'error'); return; }
       await db.saveFixedPrice(Object.assign({}, route || {}, {
-        from: v.from || 'PUMA ENERGY SENGABAY',
+        from: v.from || 'Main pickup',
         to: v.to,
         price: Number(v.price),
         lat: v.lat === '' ? null : Number(v.lat),
@@ -770,7 +770,7 @@
     var demo = KBZ.app && KBZ.app.isDemo && KBZ.app.isDemo();
     main().innerHTML =
       '<div class="page uber-page profile-page">' +
-        '<h1 class="uber-title">My Profile</h1>' +
+        '<h1 class="uber-title">Profile</h1>' +
         '<div class="profile-hero profile-hero--uber">' +
           '<label class="avatar-upload" title="Change photo">' + ui.avatar(p.full_name, p.avatar_url, 72) +
             '<input type="file" id="avatar-input" accept="image/*" class="visually-hidden">' +
@@ -782,12 +782,13 @@
           '<form id="profile-form" class="form-grid">' +
             ui.field({ label: 'Full name', name: 'full_name', value: p.full_name || '', required: true }) +
             ui.field({ label: 'Phone number', name: 'phone', value: p.phone || '', placeholder: '+265...' }) +
-            ui.field({ label: 'City', name: 'city', value: p.city || 'Salima' }) +
+            ui.field({ label: 'Usual spot / area', name: 'usual_spot', value: p.usual_spot || p.city || '', placeholder: 'Where you are usually found' }) +
             '<div class="form-actions"><button class="btn btn--primary" type="submit">Save changes</button></div>' +
           '</form></div>' +
         '<div class="card profile-card"><div class="settings-list">' +
           '<a class="settings-row" href="#/admin/manage"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>Manage</span><span class="settings-row__chev">' + ICONS.chevron + '</span></a>' +
           '<a class="settings-row" href="#/admin/settings"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6H9.4L9 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h5.2l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4L18.9 13c.1-.3.1-.7.1-1z"/></svg></span><span>Settings</span><span class="settings-row__chev">' + ICONS.chevron + '</span></a>' +
+          '<button class="settings-row" type="button" data-open-theme-picker="1"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 1 0 0 19c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h1.9A3.4 3.4 0 0 0 19.5 12 7.5 7.5 0 0 0 12 2.5Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span><span class="settings-row__body"><strong>Appearance</strong><small data-theme-name>' + ui.esc((KBZ.app && KBZ.app.themeName && KBZ.app.themeName((KBZ.app.getTheme && KBZ.app.getTheme()) || 'dark')) || 'Dark') + '</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></button>' +
         '</div></div>' +
         '<div class="profile-logout-wrap"><button class="btn btn--ghost btn--danger btn--block" id="signout-btn" type="button">Log out</button></div>' +
       '</div>';
@@ -803,6 +804,7 @@
     document.getElementById('profile-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       var v = ui.formValues(e.target);
+      v.city = v.usual_spot || v.city || '';
       try { await db.updateProfile(session.user.id, v); session.profile = Object.assign({}, session.profile, v); ui.toast('Profile saved', 'success'); profile(ctx, session); }
       catch (err) { ui.toast(err.message || 'Could not save profile', 'error'); }
     });
@@ -827,13 +829,18 @@
       { path: '#/admin/ledger', label: 'Provenance', sub: 'Audit trail', icon: ICONS.chevron },
       { path: '#/admin/settings', label: 'Settings', sub: 'App configuration', icon: ICONS.power }
     ];
-    return links.map(function (x) {
+    var html = links.map(function (x) {
       return '<a class="manage-tile" href="' + x.path + '">' +
         '<span class="manage-tile__icon">' + x.icon + '</span>' +
         '<span class="manage-tile__body"><strong>' + ui.esc(x.label) + '</strong><small>' + ui.esc(x.sub) + '</small></span>' +
         '<span class="manage-tile__chev">' + ICONS.chevron + '</span>' +
       '</a>';
     });
+    html.push('<button class="manage-tile manage-tile--button" type="button" data-open-theme-picker="1">' +
+      '<span class="manage-tile__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 1 0 0 19c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h1.9A3.4 3.4 0 0 0 19.5 12 7.5 7.5 0 0 0 12 2.5Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span>' +
+      '<span class="manage-tile__body"><strong>Appearance</strong><small data-theme-name>' + ui.esc((KBZ.app && KBZ.app.themeName && KBZ.app.themeName((KBZ.app.getTheme && KBZ.app.getTheme()) || 'dark')) || 'Dark') + '</small></span>' +
+      '<span class="manage-tile__chev">' + ICONS.chevron + '</span></button>');
+    return html;
   }
 
   KBZ.admin = { manage: manage,
