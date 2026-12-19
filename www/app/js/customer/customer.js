@@ -414,17 +414,76 @@
     return window.__kbzGoogleMapsPromise;
   }
 
+  var LOCAL_PLACES = [
+    // Salima launch area (real/common place names; coords are approximate for offline fallback)
+    { label: 'MAFCO GATE', sub: 'Salima', lat: -13.7667, lng: 34.6167, aliases: ['mafco gate', 'mafco'] },
+    { label: 'LIFUWU MARKET', sub: 'Salima', lat: -13.7550, lng: 34.6220, aliases: ['lifuwu market', 'lifuwu'] },
+    { label: 'PARACHUTE BATTALLION (HOME OF AIRBORNE)', sub: 'Salima', lat: -13.7720, lng: 34.6100, aliases: ['parachute battalion', 'home of airborne', 'parachute', 'airborne'] },
+    { label: 'MKUNKHULA BAOBAB LODGE', sub: 'Salima', lat: -13.7810, lng: 34.6280, aliases: ['mkunkhula baobab lodge', 'mkunkhula', 'baobab lodge'] },
+    { label: 'LAKESIDE HOTEL', sub: 'Senga Bay, Salima', lat: -13.7630, lng: 34.6205, aliases: ['lakeside hotel', 'lakeside'] },
+    { label: 'CHIGOLO BVC', sub: 'Salima', lat: -13.7100, lng: 34.5500, aliases: ['chigolo bvc', 'chigolo'] },
+    { label: 'TOTAL ENERGIES BOMA SERVICE STATION', sub: 'Salima Boma', lat: -13.7808, lng: 34.4305, aliases: ['total energies boma service station', 'total boma', 'total energies', 'service station'] },
+    { label: 'MAGANGA', sub: 'Salima', lat: -13.8840, lng: 34.5900, aliases: ['maganga'] },
+    { label: 'Salima Boma', sub: 'Salima Town', lat: -13.7804, lng: 34.4587, aliases: ['salima town', 'boma', 'salima'] },
+    { label: 'Salima Bus Depot', sub: 'Salima', lat: -13.7792, lng: 34.4580, aliases: ['bus depot', 'bus stage', 'depot'] },
+    { label: 'Salima District Hospital', sub: 'Salima', lat: -13.7765, lng: 34.4565, aliases: ['district hospital', 'hospital'] },
+    { label: 'Salima Police Station', sub: 'Salima', lat: -13.7785, lng: 34.4575, aliases: ['police', 'police station'] },
+    { label: 'Salima Market', sub: 'Salima Boma', lat: -13.7795, lng: 34.4595, aliases: ['salima market', 'market'] },
+    { label: 'Senga Bay', sub: 'Salima', lat: -13.7200, lng: 34.6250, aliases: ['senga bay', 'senga'] },
+    { label: 'Kambiri Beach', sub: 'Senga Bay, Salima', lat: -13.7445, lng: 34.6225, aliases: ['kambiri beach', 'kambiri'] },
+    { label: 'Sunbird Livingstonia Beach', sub: 'Senga Bay, Salima', lat: -13.7097, lng: 34.6249, aliases: ['sunbird livingstonia', 'livingstonia beach', 'livingstonia'] },
+    { label: 'Safari Beach Lodge', sub: 'Senga Bay, Salima', lat: -13.7075, lng: 34.6255, aliases: ['safari beach lodge', 'safari beach'] },
+    { label: 'Cool Runnings', sub: 'Senga Bay, Salima', lat: -13.7180, lng: 34.6235, aliases: ['cool runnings'] },
+    { label: 'Red Zebra Lodge', sub: 'Senga Bay, Salima', lat: -13.7440, lng: 34.6230, aliases: ['red zebra'] },
+    { label: 'Wheelhouse Marina', sub: 'Senga Bay, Salima', lat: -13.7370, lng: 34.6220, aliases: ['wheelhouse', 'marina'] },
+    { label: 'Salima Secondary School', sub: 'Salima', lat: -13.7825, lng: 34.4520, aliases: ['secondary school', 'salima secondary'] },
+    { label: 'Kamuzu Road Salima', sub: 'Salima', lat: -13.7800, lng: 34.4525, aliases: ['kamuzu road'] }
+  ];
+
+  function localPlaceSearch(query, near) {
+    var q = String(query || '').trim().toLowerCase();
+    if (q.length < 2) return [];
+    var list = LOCAL_PLACES.slice();
+    // include fixed route destinations too (real names used by operations)
+    try {
+      (pricing.DEFAULT_ROUTES || []).forEach(function (r) {
+        if (r && r.to && typeof r.lat === 'number' && typeof r.lng === 'number') {
+          list.push({ label: String(r.to), sub: 'Saved route destination', lat: Number(r.lat), lng: Number(r.lng), aliases: [String(r.to).toLowerCase()] });
+        }
+      });
+    } catch (e) {}
+    var scored = [];
+    list.forEach(function (p) {
+      var hay = (String(p.label || '') + ' ' + String(p.sub || '') + ' ' + (p.aliases || []).join(' ')).toLowerCase();
+      var idx = hay.indexOf(q);
+      if (idx === -1) return;
+      var score = idx === 0 ? 0 : (hay.indexOf(' ' + q) > -1 ? 1 : 2);
+      if (near && typeof near.lat === 'number' && typeof p.lat === 'number') {
+        score += Math.min(3, pricing.haversineKm(near.lat, near.lng, p.lat, p.lng) / 50);
+      }
+      scored.push({ score: score, item: { label: p.label, sub: p.sub || 'Malawi', lat: p.lat, lng: p.lng, local: true } });
+    });
+    scored.sort(function (a, b) { return a.score - b.score; });
+    var seen = {};
+    return scored.map(function (s) { return s.item; }).filter(function (it) {
+      var k = String(it.label).toLowerCase();
+      if (seen[k]) return false; seen[k] = true; return true;
+    }).slice(0, 6);
+  }
+
   function nominatimSearch(query, near) {
+    var local = localPlaceSearch(query, near);
     var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=mw&q=' + encodeURIComponent(query);
     if (near && typeof near.lat === 'number') {
       var d = 0.35;
       url += '&viewbox=' + encodeURIComponent((near.lng - d) + ',' + (near.lat + d) + ',' + (near.lng + d) + ',' + (near.lat - d)) + '&bounded=0';
     }
     return fetch(url, { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (rows) {
-      return (rows || []).map(function (r) {
+      var remote = (rows || []).map(function (r) {
         return { label: r.display_name.split(',').slice(0, 3).join(',').trim(), sub: (r.display_name.split(',').slice(3, 5).join(',') || 'Malawi').trim(), lat: Number(r.lat), lng: Number(r.lon), placeId: r.place_id };
       }).filter(function (r) { return isFinite(r.lat) && isFinite(r.lng); });
-    }).catch(function () { return []; });
+      return local.concat(remote);
+    }).catch(function () { return local; });
   }
 
   function reverseGeocode(lat, lng) {
@@ -550,7 +609,7 @@
           '<div class="profile-card__head"><h3>Trip details</h3></div>' +
           ui.field({ label: 'Phone number', name: 'phone', placeholder: '+265...', required: true, value: (KBZ.app.session() && KBZ.app.session().profile && KBZ.app.session().profile.phone) || '' }) +
           (!isRide ? '<div class="form-grid">' + ui.field({ label: 'What are you sending?', name: 'notes', type: 'textarea', placeholder: 'e.g. documents, parcel' }) + ui.field({ label: 'Parcel size', name: 'parcel_size', type: 'select', options: ['Small', 'Medium', 'Large'] }) + '</div>' : '') +
-          '<small id="location-status" class="muted booking-location-status">' + (saved ? 'Using your saved location for pickup.' : 'Pickup will use your current location when available.') + '</small>' +
+          '<small id="location-status" class="muted booking-location-status">' + (saved ? 'Using your saved location. Tap "Use my location" to refresh GPS.' : 'Detecting your current location...') + '</small>' +
         '</div>' +
 
         '<div class="booking-card" id="map-estimate-card">' +
@@ -855,7 +914,7 @@
             try {
               var gm = await loadGoogleMaps();
               var service = new gm.places.AutocompleteService();
-              var bias = (pickupPoint || currentLocation) ? { lat: (pickupPoint||currentLocation).lat, lng: (pickupPoint||currentLocation).lng } : { lat: -13.9626, lng: 33.7741 };
+              var bias = (pickupPoint || currentLocation) ? { lat: (pickupPoint||currentLocation).lat, lng: (pickupPoint||currentLocation).lng } : { lat: -13.7804, lng: 34.4587 };
               items = await new Promise(function(resolve){
                 service.getPlacePredictions({ input: q, componentRestrictions: { country: 'mw' }, locationBias: new gm.Circle({ center: bias, radius: 50000 }).getBounds() }, function(preds, status){
                   if (status !== gm.places.PlacesServiceStatus.OK || !preds) return resolve([]);
@@ -875,15 +934,21 @@
             } catch (e) { items = []; }
           }
           if (!items.length) items = await nominatimSearch(q, pickupPoint || currentLocation);
-          // also include matching fixed destinations
+          // always merge local Salima/offline landmarks so they work even with Google/noisy internet
+          var local = localPlaceSearch(q, pickupPoint || currentLocation);
+          if (local.length) items = local.concat(items);
+          // also include matching fixed destinations / known Salima places (offline-friendly)
+          var ql = q.toLowerCase();
+          var extra = [];
           if (type === 'dropoff') {
-            var ql = q.toLowerCase();
             dests.forEach(function(d){
-              if (d.label.toLowerCase().indexOf(ql) > -1 && typeof d.lat === 'number') {
-                items.unshift({ label: d.label, sub: 'Saved destination', lat: d.lat, lng: d.lng, price: d.price });
+              var hay = (String(d.label||'') + ' ' + String(d.from||'')).toLowerCase();
+              if (hay.indexOf(ql) > -1 && typeof d.lat === 'number') {
+                extra.push({ label: d.label, sub: 'Saved destination (fixed route)', lat: d.lat, lng: d.lng, price: d.price, local:true });
               }
             });
           }
+          if (extra.length) items = extra.concat(items);
           var seen = {};
           items = items.filter(function(it){ var k=(it.label+'|'+it.lat.toFixed(4)+','+it.lng.toFixed(4)).toLowerCase(); if(seen[k]) return false; seen[k]=true; return true; }).slice(0,6);
           render(items);
@@ -905,19 +970,28 @@
     // Auto-capture pickup GPS with permission (and keep manual "Use my location" button).
     async function autoPickup(manual) {
       if (!manual && pickupPoint && pickupInput() && pickupInput().value) { return; }
-      if (!navigator.geolocation) { setStatus('Location unavailable. Enter pickup manually or use map.'); return; }
       setStatus(manual ? 'Getting your current location...' : 'Detecting your current location...');
-      try {
-        var pos = await new Promise(function(resolve, reject){ navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy:true, timeout:12000, maximumAge:manual ? 0 : 300000 }); });
-        currentLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Current location', accuracy: pos.coords.accuracy, savedAt: new Date().toISOString() };
-        saveLocation(currentLocation);
-        var rev = await reverseGeocode(currentLocation.lat, currentLocation.lng);
-        pickupPoint = { lat: currentLocation.lat, lng: currentLocation.lng, label: (rev && rev.label) || 'Current location', address: (rev && rev.address) || 'Current location' };
-        if (pickupInput()) pickupInput().value = pickupPoint.label;
-        setStatus('Pickup set from your current location.');
-      } catch (e) {
-        setStatus('Could not get GPS automatically. Enter pickup manually or use Set location on map.');
+      var loc = await captureLocation(null, { silent: !manual, maximumAge: manual ? 0 : 120000, timeout: 12000 });
+      if (!loc) {
+        var saved = readSavedLocation();
+        if (saved && !pickupPoint) {
+          currentLocation = saved;
+          var revSaved = await reverseGeocode(saved.lat, saved.lng);
+          pickupPoint = { lat: saved.lat, lng: saved.lng, label: (revSaved && revSaved.label) || 'Saved location', address: (revSaved && revSaved.address) || 'Saved location' };
+          if (pickupInput() && !pickupInput().value) pickupInput().value = pickupPoint.label;
+          setStatus('Using your last saved location. Tap "Use my location" to refresh GPS.');
+          computeAndRender();
+          return;
+        }
+        setStatus('Could not get GPS. Enter pickup manually or use Set location on map.');
+        return;
       }
+      currentLocation = loc;
+      var rev = await reverseGeocode(loc.lat, loc.lng);
+      pickupPoint = { lat: loc.lat, lng: loc.lng, label: (rev && rev.label) || 'Current location', address: (rev && rev.address) || 'Current location', accuracy: loc.accuracy || null };
+      if (pickupInput()) pickupInput().value = pickupPoint.label;
+      var accuracyText = loc.accuracy ? ' (~' + Math.round(loc.accuracy) + 'm)' : '';
+      setStatus('Pickup set from your current location' + accuracyText + '.');
       computeAndRender();
     }
 
@@ -925,7 +999,12 @@
     var mapPickBtn = document.getElementById('pick-on-map');
     if (mapPickBtn) mapPickBtn.addEventListener('click', function(){ openMapPicker(); });
     var useMyLocationBtn = document.getElementById('use-my-location');
-    if (useMyLocationBtn) useMyLocationBtn.addEventListener('click', function(){ autoPickup(true); });
+    if (useMyLocationBtn) useMyLocationBtn.addEventListener('click', function(){
+      if (useMyLocationBtn) { useMyLocationBtn.disabled = true; useMyLocationBtn.classList.add('is-loading'); }
+      Promise.resolve(autoPickup(true)).finally(function(){
+        if (useMyLocationBtn) { useMyLocationBtn.disabled = false; useMyLocationBtn.classList.remove('is-loading'); }
+      });
+    });
 
     function openMapPicker() {
       var existing = document.querySelector('.map-picker'); if (existing) existing.remove();
@@ -1110,7 +1189,9 @@
     if (txt) txt.addEventListener('input', refresh);
     var pcUse = document.getElementById('pc-use-my-location');
     if (pcUse) pcUse.addEventListener('click', async function(){
-      try { var loc = await captureLocation('pc-location-status'); if (loc) { currentLocation = loc; refresh(); } } catch(e) {}
+      pcUse.disabled = true;
+      try { var loc = await captureLocation('pc-location-status', { message: 'Getting your current location...', successMessage: 'Location updated. Calculating fares...' }); if (loc) { currentLocation = loc; refresh(); } } catch(e) {}
+      pcUse.disabled = false;
     });
     refresh();
     (async function autoPc(){

@@ -43,6 +43,6 @@
 
     supportPhone: '+265 999 008 305',
     alcoholMinAge: 18,
-    version: '1.0.3'
+    version: '1.0.4'
   };
 })();
