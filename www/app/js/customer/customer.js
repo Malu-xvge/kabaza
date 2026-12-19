@@ -620,6 +620,10 @@
             '</div>' +
           '</div>' +
           '<div class="booking-quick-actions">' +
+            '<button type="button" class="booking-quick-action" id="use-my-location">' +
+              '<span class="booking-quick-action__icon">' + ICONS.locate + '</span>' +
+              '<span class="booking-quick-action__text">Use my location</span>' +
+            '</button>' +
             '<button type="button" class="booking-quick-action" id="pick-on-map">' +
               '<span class="booking-quick-action__icon">' + ICONS.pin + '</span>' +
               '<span class="booking-quick-action__text">Set location on map</span>' +
@@ -853,8 +857,12 @@
 
       if (out) out.textContent = showPrice ? (fare > 0 ? ui.money(fare) : 'Select destination') : 'Call / negotiate';
       if (optionFare) optionFare.textContent = showPrice ? (fare > 0 ? ui.money(fare) : '—') : 'Call';
-      if (sub) sub.textContent = pickupPoint && destPoint ? (usedRoad ? ('Road distance: ' + distanceKm.toFixed(1) + ' km' + (routeInfo && routeInfo.durationMin ? (' · about ' + Math.max(1, Math.round(routeInfo.durationMin)) + ' min') : '')) : ('Estimated distance: ' + distanceKm.toFixed(1) + ' km (straight-line fallback)')) : 'Based on actual route distance when available.';
-      if (note) note.textContent = showPrice ? (pickupPoint && destPoint ? (usedRoad ? 'Fare is calculated from the actual road route and current pricing settings.' : 'Route service unavailable; fare uses straight-line distance fallback. You can still request a ride.') : 'Select pickup and destination to see the route and fare.') : 'Prices are hidden right now. You can still request and confirm by call.';
+      if (sub) sub.textContent = mapMode === 'radius'
+        ? 'Tap a radius circle for a straight-line estimate.'
+        : (pickupPoint && destPoint ? (usedRoad ? ('Road distance: ' + distanceKm.toFixed(1) + ' km' + (routeInfo && routeInfo.durationMin ? (' · about ' + Math.max(1, Math.round(routeInfo.durationMin)) + ' min') : '')) : ('Estimated distance: ' + distanceKm.toFixed(1) + ' km (straight-line fallback)')) : 'Based on actual route distance when available.');
+      if (note) note.textContent = mapMode === 'radius'
+        ? 'Radius pricing is a straight-line guide from pickup. Actual trip fare uses route distance when you request a ride.'
+        : (showPrice ? (pickupPoint && destPoint ? (usedRoad ? 'Fare is calculated from the actual road route and current pricing settings.' : 'Route service unavailable; fare uses straight-line distance fallback. You can still request a ride.') : 'Select pickup and destination to see the route and fare.') : 'Prices are hidden right now. You can still request and confirm by call.');
 
       renderMap();
       if (openMap && pickupPoint && destPoint && typeof pickupPoint.lat === 'number' && typeof destPoint.lat === 'number') {

@@ -397,7 +397,7 @@ textarea.input { resize: vertical; }
 .location-input-card__fields { min-width:0; }
 .location-input-row { display:flex; align-items:center; gap:10px; min-height:56px; padding:6px 0; position:relative; }
 .location-input-row__label { width:78px; flex:0 0 auto; font-size:13px; color:var(--text-2); font-weight:600; }
-.location-input-row__input { flex:1; min-width:0; border:0; background:transparent; color:var(--text); font-size:17px; font-weight:500; padding:10px 34px 10px 0; outline:none; }
+.location-input-row__input { width:100%; flex:1; min-width:0; border:0; background:transparent; color:var(--text); font-size:17px; font-weight:500; padding:10px 34px 10px 0; outline:none; }
 .location-input-row__input::placeholder { color:var(--text-3); }
 .location-input-row__clear { position:absolute; right:0; top:50%; transform:translateY(-50%); width:32px; height:32px; border:0; background:transparent; color:var(--text-3); font-size:22px; cursor:pointer; display:grid; place-items:center; }
 .location-input-card__divider { height:1px; background:var(--border); margin-left:0; }
