@@ -229,20 +229,42 @@
     try { var v = JSON.parse(localStorage.getItem(LOCATION_KEY) || 'null'); return v && typeof v.lat === 'number' ? v : null; } catch (e) { return null; }
   }
   function saveLocation(pos) { try { localStorage.setItem(LOCATION_KEY, JSON.stringify(pos)); } catch (e) {} }
-  async function captureLocation(statusId) {
+  async function captureLocation(statusId, opts) {
+    opts = opts || {};
     var el = statusId ? document.getElementById(statusId) : null;
-    if (el) el.textContent = 'Reading your location?';
-    var res = (KBZ.permissions && KBZ.permissions.requestLocation)
-      ? await KBZ.permissions.requestLocation({ highAccuracy: true })
-      : null;
-    if (!res || !res.granted || typeof res.lat !== 'number') {
-      if (el) el.textContent = 'Location permission needed. Turn on location and try again.';
+    var silent = !!opts.silent;
+    if (el) el.textContent = opts.message || 'Getting your current location...';
+    if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition) {
+      var unsupportedMsg = 'Location is not supported on this device. Enter pickup manually or use Set location on map.';
+      if (el) el.textContent = unsupportedMsg;
+      if (!silent) ui.toast(unsupportedMsg, 'error');
       return null;
     }
-    var out = { lat: res.lat, lng: res.lng, accuracy: res.accuracy || null };
+    var res = (KBZ.permissions && KBZ.permissions.requestLocation)
+      ? await KBZ.permissions.requestLocation({
+          highAccuracy: true,
+          maximumAge: opts.maximumAge != null ? opts.maximumAge : 15000,
+          timeout: opts.timeout || 12000
+        })
+      : null;
+    if (!res || !res.granted || typeof res.lat !== 'number') {
+      var denied = Boolean(res && (res.error === 'denied' || res.code === 1));
+      var msg = denied
+        ? 'Location permission denied. You can still enter pickup manually or use Set location on map.'
+        : 'Could not get your location. Check GPS and try again, or use Set location on map.';
+      if (el) el.textContent = msg;
+      if (!silent) ui.toast(msg, denied ? 'info' : 'error');
+      return null;
+    }
+    var out = {
+      lat: res.lat, lng: res.lng, accuracy: res.accuracy || null,
+      label: 'Current location', savedAt: new Date().toISOString()
+    };
     saveLocation(out);
     try { localStorage.setItem('kbz_last_location', JSON.stringify(out)); } catch (e) {}
-    if (el) el.textContent = 'Location ready (' + out.lat.toFixed(4) + ', ' + out.lng.toFixed(4) + ').';
+    if (el) {
+      el.textContent = opts.successMessage || ('Location ready (' + out.lat.toFixed(4) + ', ' + out.lng.toFixed(4) + (out.accuracy ? ', ~' + Math.round(out.accuracy) + 'm' : '') + ').');
+    }
     return out;
   }
 
@@ -970,6 +992,10 @@
     // Auto-capture pickup GPS with permission (and keep manual "Use my location" button).
     async function autoPickup(manual) {
       if (!manual && pickupPoint && pickupInput() && pickupInput().value) { return; }
+      if (!manual && KBZ.permissions && KBZ.permissions.alreadyPrompted && KBZ.permissions.alreadyPrompted() && !readSavedLocation()) {
+        setStatus('Location was not granted. Enter pickup manually, tap "Use my location", or use Set location on map.');
+        return;
+      }
       setStatus(manual ? 'Getting your current location...' : 'Detecting your current location...');
       var loc = await captureLocation(null, { silent: !manual, maximumAge: manual ? 0 : 120000, timeout: 12000 });
       if (!loc) {
@@ -1196,8 +1222,9 @@
     refresh();
     (async function autoPc(){
       if (currentLocation) return;
+      if (KBZ.permissions && KBZ.permissions.alreadyPrompted && KBZ.permissions.alreadyPrompted() && !readSavedLocation()) return;
       try {
-        var loc = await captureLocation('pc-location-status');
+        var loc = await captureLocation('pc-location-status', { silent: true });
         if (loc) { currentLocation = loc; refresh(); }
       } catch(e) {}
     })();

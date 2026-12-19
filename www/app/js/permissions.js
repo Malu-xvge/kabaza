@@ -23,7 +23,8 @@
   function requestLocation(options) {
     options = options || {};
     if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition) {
-      return Promise.resolve({ native: true, error: 'unavailable' });
+      markPrompted();
+      return Promise.resolve({ native: true, granted: false, error: 'unavailable' });
     }
     return new Promise(function (resolve) {
       try {
@@ -33,15 +34,17 @@
             native: true,
             granted: true,
             lat: pos && pos.coords ? pos.coords.latitude : null,
-            lng: pos && pos.coords ? pos.coords.longitude : null
+            lng: pos && pos.coords ? pos.coords.longitude : null,
+            accuracy: pos && pos.coords && typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : null
           });
         }, function (err) {
           markPrompted();
-          resolve({ native: true, granted: false, code: err && err.code });
+          var code = err && err.code;
+          resolve({ native: true, granted: false, code: code, error: code === 1 ? 'denied' : (code === 2 ? 'unavailable' : 'failed') });
         }, {
           enableHighAccuracy: Boolean(options.highAccuracy),
-          timeout: 12000,
-          maximumAge: 600000
+          timeout: Number(options.timeout) || 12000,
+          maximumAge: options.maximumAge != null ? Number(options.maximumAge) : 600000
         });
       } catch (e) {
         markPrompted();
