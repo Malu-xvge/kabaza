@@ -3,35 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KABAZA ? Privacy Policy</title>
-  <link rel="stylesheet" href="css/marketing.css">
-  <style>body{background:#fff}.legal{max-width:860px;margin:0 auto;padding:48px 24px 80px}.legal h1{font-size:2.2rem;margin:8px 0 18px}.legal h2{margin:28px 0 8px;font-size:1.1rem}.legal p,.legal li{color:#4d5b52;line-height:1.75}.legal ul{padding-left:20px}</style>
+  <meta name="theme-color" content="#121212">
+  <title>KABAZA - Privacy Policy</title>
+  <style>
+    :root{--bg:#121212;--surface:#1C1C1C;--text:#F5F5F5;--muted:#B8B8B8;--line:#2C2C2C;--accent:#05A357;--accent-soft:rgba(5,163,87,.12)}
+    @media (prefers-color-scheme: light){:root{--bg:#F7F7F7;--surface:#FFFFFF;--text:#111111;--muted:#5E5E5E;--line:#E6E6E6;--accent:#05A357;--accent-soft:rgba(5,163,87,.08)}}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+    .wrap{max-width:860px;margin:0 auto;padding:24px 20px 72px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 24px;border-bottom:1px solid var(--line);margin-bottom:28px}
+    .brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:800;letter-spacing:.02em}
+    .mark{width:36px;height:36px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:18px}
+    .home{color:var(--muted);text-decoration:none;font-size:14px}
+    .eyebrow{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
+    h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:0 0 14px} h2{font-size:1.1rem;margin:28px 0 8px}
+    p,li{color:var(--muted)} ul{padding-left:20px;margin:8px 0} .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;margin:18px 0}
+    a{color:var(--accent)}
+  </style>
+  <script>
+    try {
+      var t = localStorage.getItem('kbz_theme') || 'dark';
+      if (t === 'citynight') t = 'blantyre';
+      if (['light','dark','lakefront','blantyre','lilongwe'].indexOf(t) === -1) t = 'dark';
+      var map = {light:['#F7F7F7','#FFFFFF','#111111','#5E5E5E','#E6E6E6','#05A357','rgba(5,163,87,.08)'],dark:['#121212','#1C1C1C','#F5F5F5','#B8B8B8','#2C2C2C','#05A357','rgba(5,163,87,.12)'],lakefront:['#18324A','#1B3A52','#FFFFFF','#D7E8F5','#2E5875','#8ED7FF','rgba(142,215,255,.12)'],blantyre:['#17120B','#211B14','#F8F5F0','#D8CFC0','#3A3023','#E6BC55','rgba(230,188,85,.12)'],lilongwe:['#101A24','#182635','#F5F8FC','#D2DEEA','#2C4054','#8CC6FF','rgba(140,198,255,.12)']};
+      var v = map[t] || map.dark;
+      var r = document.documentElement;
+      r.style.setProperty('--bg',v[0]); r.style.setProperty('--surface',v[1]); r.style.setProperty('--text',v[2]); r.style.setProperty('--muted',v[3]); r.style.setProperty('--line',v[4]); r.style.setProperty('--accent',v[5]); r.style.setProperty('--accent-soft',v[6]);
+      var m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', v[0]);
+    } catch(e) {}
+  </script>
 </head>
 <body>
-  <header class="site-header"><div class="container"><a href="index.html" class="brand"><span class="brand__mark">K</span><span class="brand__word">KABAZA</span></a><div class="header-actions"><a class="btn btn--ghost" href="index.html">Home</a><a class="btn btn--dark" href="app/index.html#/login">Sign in</a></div></div></header>
-  <main class="legal">
+  <main class="wrap">
+    <div class="top"><a class="brand" href="index.html"><span class="mark">K</span><span>KABAZA</span></a><a class="home" href="app/index.html#/profile">Back to app</a></div>
     <p class="eyebrow">KABAZA</p>
     <h1>Privacy Policy</h1>
     <p>This Privacy Policy explains how KABAZA collects and uses information when you use our app and website. This policy is based on Sky Energy E-Rides privacy practices and adapted for KABAZA.</p>
 
-    <h2>1. Information we collect</h2>
+    <div class="card"><h2>1. Information we collect</h2>
     <ul>
       <li>Account details you provide, such as name, phone number, and usual spot/area.</li>
       <li>Trip and order details, such as pickup, destination, order items, and support messages.</li>
       <li>Location information when you allow it, used to calculate pickups and trip estimates.</li>
       <li>Technical information needed to operate the app securely.</li>
-    </ul>
+    </ul></div>
 
-    <h2>2. How we use information</h2>
+    <div class="card"><h2>2. How we use information</h2>
     <ul>
       <li>To create and manage your account.</li>
       <li>To connect you with riders and complete rides, deliveries, and orders.</li>
       <li>To calculate estimates, provide support, and improve safety.</li>
       <li>To communicate service updates and respond to requests.</li>
-    </ul>
+    </ul></div>
 
     <h2>3. Sharing</h2>
-    <p>We share information only as needed to provide the service ? for example, sharing pickup/destination details with the assigned rider. We do not sell your personal information.</p>
+    <p>We share information only as needed to provide the service - for example, sharing pickup/destination details with the assigned rider. We do not sell your personal information.</p>
 
     <h2>4. Data security</h2>
     <p>We take reasonable measures to protect your information. No system is completely secure, so please keep your account credentials safe.</p>

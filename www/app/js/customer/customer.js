@@ -164,16 +164,38 @@
     return ICONS.product;
   }
 
+  var PRODUCT_IMAGES = {
+    'Chibuku Shake Shake 500ml': 'assets/img/product-chibuku.webp',
+    'Carlsberg Lager 330ml': 'assets/img/product-lager.webp',
+    'Castle Lager 330ml': 'assets/img/product-lager.webp',
+    'Mosi Lager 330ml': 'assets/img/product-lager.webp',
+    'PremiumPremium Gin 750ml': 'assets/img/product-gin.webp',
+    'Redds Apple Cider 330ml': 'assets/img/product-cider.webp',
+    'Savanna Dry 330ml': 'assets/img/product-cider.webp',
+    'Chicken Curry & Rice': 'assets/img/product-curry.webp',
+    'Nsima & Chicken Plate': 'assets/img/product-nsima.webp',
+    'Nsima & Fish Plate': 'assets/img/product-nsima.webp',
+    'Kapenta (dried) 250g': 'assets/img/product-kapenta.webp',
+    'Mineral Water 500ml': 'assets/img/product-water.webp',
+    'Coca-Cola 500ml': 'assets/img/product-cider.webp'
+  };
+
+  function productImage(p) {
+    if (p && p.image_url) return p.image_url;
+    return (p && PRODUCT_IMAGES[p.name]) || '';
+  }
+
   function productCard(p, opts) {
     opts = opts || {};
     var showPrice = opts.showPrice !== false;
+    var img = productImage(p);
     var badges = '';
     if (p.age_restricted) badges += '<span class="age-badge">18+</span>';
     if (p.is_featured) badges += '<span class="tag">Best seller</span>';
     return '<article class="product-card">' +
       '<a class="product-card__link" href="#/product/' + ui.esc(p.id) + '" aria-label="' + ui.esc(p.name) + ' details">' +
         '<div class="product-card__img">' +
-          (p.image_url ? '<img src="' + ui.esc(p.image_url) + '" alt="">' :
+          (img ? '<img src="' + ui.esc(img) + '" alt="">' :
             '<span class="product-card__icon">' + productIcon(p) + '</span>') +
           (badges ? '<div class="product-card__badges">' + badges + '</div>' : '') +
           (Number(p.stock_qty) === 0 && p.source === 'kabaza' ? '<span class="out-badge">Out of stock</span>' : '') +
@@ -359,13 +381,101 @@
     var src = '';
     if (originLatLng && destLatLng && typeof originLatLng.lat === 'number' && typeof destLatLng.lat === 'number') {
       src = 'https://www.google.com/maps?saddr=' + encodeURIComponent(originLatLng.lat + ',' + originLatLng.lng) + '&daddr=' + encodeURIComponent(destLatLng.lat + ',' + destLatLng.lng) + '&output=embed';
+    } else if (originLatLng && typeof originLatLng.lat === 'number') {
+      src = 'https://www.google.com/maps?q=' + encodeURIComponent(originLatLng.lat + ',' + originLatLng.lng) + '&z=15&output=embed';
     } else if (destLatLng && typeof destLatLng.lat === 'number') {
       src = 'https://www.google.com/maps?q=' + encodeURIComponent(destLatLng.lat + ',' + destLatLng.lng) + '&z=14&output=embed';
     } else {
-      var q = destLabel || originLabel || 'Your destination';
+      var q = destLabel || originLabel || 'Malawi';
       src = 'https://www.google.com/maps?q=' + encodeURIComponent(q) + '&z=13&output=embed';
     }
     return '<div class="map-card map-card--google"><iframe class="google-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="' + src + '"></iframe></div>';
+  }
+
+  function mapsConfigured() {
+    var key = ((window.KBZ_CONFIG || {}).googleMapsApiKey || '').trim();
+    return Boolean(key);
+  }
+
+  function loadGoogleMaps() {
+    if (window.google && window.google.maps && window.google.maps.places) return Promise.resolve(window.google.maps);
+    var key = ((window.KBZ_CONFIG || {}).googleMapsApiKey || '').trim();
+    if (!key) return Promise.reject(new Error('No Google Maps key configured'));
+    if (window.__kbzGoogleMapsPromise) return window.__kbzGoogleMapsPromise;
+    window.__kbzGoogleMapsPromise = new Promise(function (resolve, reject) {
+      var cb = '__kbzMapsReady_' + Date.now();
+      window[cb] = function () { resolve(window.google.maps); try { delete window[cb]; } catch (e) {} };
+      var s = document.createElement('script');
+      s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&libraries=places,geometry&callback=' + cb;
+      s.async = true; s.defer = true;
+      s.onerror = function () { reject(new Error('Google Maps could not load')); };
+      document.head.appendChild(s);
+    });
+    return window.__kbzGoogleMapsPromise;
+  }
+
+  function nominatimSearch(query, near) {
+    var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=mw&q=' + encodeURIComponent(query);
+    if (near && typeof near.lat === 'number') {
+      var d = 0.35;
+      url += '&viewbox=' + encodeURIComponent((near.lng - d) + ',' + (near.lat + d) + ',' + (near.lng + d) + ',' + (near.lat - d)) + '&bounded=0';
+    }
+    return fetch(url, { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (rows) {
+      return (rows || []).map(function (r) {
+        return { label: r.display_name.split(',').slice(0, 3).join(',').trim(), sub: (r.display_name.split(',').slice(3, 5).join(',') || 'Malawi').trim(), lat: Number(r.lat), lng: Number(r.lon), placeId: r.place_id };
+      }).filter(function (r) { return isFinite(r.lat) && isFinite(r.lng); });
+    }).catch(function () { return []; });
+  }
+
+  function reverseGeocode(lat, lng) {
+    var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng);
+    return fetch(url, { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r) return null;
+      var name = r.name || (r.display_name || '').split(',')[0] || 'Selected location';
+      return { label: name, address: r.display_name || name, lat: lat, lng: lng };
+    }).catch(function () { return { label: 'Selected location', address: lat.toFixed(5) + ', ' + lng.toFixed(5), lat: lat, lng: lng }; });
+  }
+
+  function fetchRoute(origin, dest) {
+    if (mapsConfigured()) {
+      return loadGoogleMaps().then(function (gm) {
+        return new Promise(function (resolve) {
+          try {
+            var svc = new gm.DirectionsService();
+            svc.route({
+              origin: { lat: origin.lat, lng: origin.lng },
+              destination: { lat: dest.lat, lng: dest.lng },
+              travelMode: gm.TravelMode.DRIVING
+            }, function (result, status) {
+              if (status !== 'OK' || !result || !result.routes || !result.routes[0]) return resolve(null);
+              var route = result.routes[0];
+              var leg = (route.legs && route.legs[0]) || {};
+              var coords = [];
+              if (route.overview_path && route.overview_path.length) {
+                coords = route.overview_path.map(function (p) { return [p.lng(), p.lat()]; });
+              }
+              resolve({
+                distanceKm: Number((leg.distance && leg.distance.value) || 0) / 1000,
+                durationMin: Number((leg.duration && leg.duration.value) || 0) / 60,
+                geometry: coords.length ? { type: 'LineString', coordinates: coords } : null
+              });
+            });
+          } catch (e) { resolve(null); }
+        });
+      }).catch(function () {
+        return fetchRouteOSRM(origin, dest);
+      });
+    }
+    return fetchRouteOSRM(origin, dest);
+  }
+
+  function fetchRouteOSRM(origin, dest) {
+    var url = 'https://router.project-osrm.org/route/v1/driving/' + origin.lng + ',' + origin.lat + ';' + dest.lng + ',' + dest.lat + '?overview=full&geometries=geojson';
+    return fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+      var route = data && data.routes && data.routes[0];
+      if (!route) return null;
+      return { distanceKm: Number(route.distance || 0) / 1000, durationMin: Number(route.duration || 0) / 60, geometry: route.geometry };
+    }).catch(function () { return null; });
   }
 
   function allDestinations(fixedPrices, zones) {
@@ -394,9 +504,6 @@
     var showPrice = pricing.ridePricesVisible(settings);
     var saved = readSavedLocation();
     var dests = allDestinations(fixedPrices, zones);
-    var destOptions = '<option value="">Select destination</option>' + dests.map(function (d) {
-      return '<option value="' + ui.esc(d.id) + '">' + ui.esc(d.label) + '</option>';
-    }).join('');
 
     return '<div class="page uber-page booking-page">' +
       '<div class="booking-topbar">' +
@@ -404,7 +511,7 @@
         '<h1 class="booking-topbar__title">' + (isRide ? 'Plan your ride' : 'Plan your delivery') + '</h1>' +
         '<span class="booking-topbar__spacer"></span>' +
       '</div>' +
-      '<form id="book-form" class="book-form">' +
+      '<form id="book-form" class="book-form" autocomplete="off">' +
         '<div class="booking-card booking-card--inputs">' +
           '<div class="location-input-card">' +
             '<div class="location-input-card__rail">' +
@@ -415,51 +522,61 @@
             '<div class="location-input-card__fields">' +
               '<label class="location-input-row">' +
                 '<span class="location-input-row__label">Pickup</span>' +
-                '<input class="location-input-row__input" name="pickup_address" placeholder="Your pickup location" required value="' + ui.esc(saved ? 'My current location' : '') + '">' +
+                '<div class="location-input-row__field">' +
+                  '<input class="location-input-row__input" id="pickup-input" name="pickup_address" placeholder="Your pickup location" required value="">' +
+                  '<div class="place-suggestions" id="pickup-suggestions" hidden></div>' +
+                '</div>' +
               '</label>' +
               '<div class="location-input-card__divider"></div>' +
               '<label class="location-input-row">' +
                 '<span class="location-input-row__label">Destination</span>' +
-                '<input class="location-input-row__input" id="dropoff-input" name="dropoff_address" placeholder="Where are you going?" required>' +
+                '<div class="location-input-row__field">' +
+                  '<input class="location-input-row__input" id="dropoff-input" name="dropoff_address" placeholder="Where you\'re going" required>' +
+                  '<div class="place-suggestions" id="dropoff-suggestions" hidden></div>' +
+                '</div>' +
                 '<button type="button" class="location-input-row__clear" id="clear-destination" aria-label="Clear destination">&times;</button>' +
               '</label>' +
             '</div>' +
           '</div>' +
           '<div class="booking-quick-actions">' +
-            '<button type="button" class="booking-quick-action" id="use-location">' +
-              '<span class="booking-quick-action__icon">' + ICONS.locate + '</span>' +
-              '<span class="booking-quick-action__text">Use my location</span>' +
-            '</button>' +
             '<button type="button" class="booking-quick-action" id="pick-on-map">' +
               '<span class="booking-quick-action__icon">' + ICONS.pin + '</span>' +
               '<span class="booking-quick-action__text">Set location on map</span>' +
             '</button>' +
-            '<label class="booking-quick-action booking-quick-action--select">' +
-              '<span class="booking-quick-action__icon">' + ICONS.search + '</span>' +
-              '<span class="booking-quick-action__text">Popular destinations</span>' +
-              '<select class="booking-quick-action__select" name="destination_id" id="destination-id">' + destOptions + '</select>' +
-              '<span class="booking-quick-action__chev">' + ICONS.chevron + '</span>' +
-            '</label>' +
           '</div>' +
-          '<small id="location-status" class="muted booking-location-status">' + (saved ? 'Location ready. You can refresh it.' : 'Allow location so we can calculate your trip.') + '</small>' +
         '</div>' +
 
         '<div class="booking-card">' +
           '<div class="profile-card__head"><h3>Trip details</h3></div>' +
           ui.field({ label: 'Phone number', name: 'phone', placeholder: '+265...', required: true, value: (KBZ.app.session() && KBZ.app.session().profile && KBZ.app.session().profile.phone) || '' }) +
           (!isRide ? '<div class="form-grid">' + ui.field({ label: 'What are you sending?', name: 'notes', type: 'textarea', placeholder: 'e.g. documents, parcel' }) + ui.field({ label: 'Parcel size', name: 'parcel_size', type: 'select', options: ['Small', 'Medium', 'Large'] }) + '</div>' : '') +
+          '<small id="location-status" class="muted booking-location-status">' + (saved ? 'Using your saved location for pickup.' : 'Pickup will use your current location when available.') + '</small>' +
+        '</div>' +
+
+        '<div class="booking-card" id="map-estimate-card">' +
+          '<div class="profile-card__head"><h3>Map & estimate</h3><div class="map-mode-toggle" id="map-mode-toggle">' +
+            '<button type="button" class="map-mode-toggle__btn is-active" data-map-mode="route">Route view</button>' +
+            '<button type="button" class="map-mode-toggle__btn" data-map-mode="radius">Radius pricing</button>' +
+          '</div></div>' +
+          (!showPrice ? pricing.hiddenFareHtml(settings, 'ride') : '') +
+          '<div id="map-card">' + mapEmbedHTML('Pickup', 'Your destination', saved, null) + '</div>' +
+          '<div id="radius-card" class="radius-card" hidden></div>' +
+          '<p class="fineprint" id="fare-note">' + (showPrice ? 'Select pickup and destination to see the route and fare.' : 'Prices are hidden right now. You can still request and confirm by call.') + '</p>' +
+          '<div class="booking-fare-inline" id="fare-notice"><span class="booking-fare-inline__label">Estimated fare</span><strong class="booking-fare-inline__value" id="fare-output">' + (showPrice ? 'Select destination' : 'Call / negotiate') + '</strong><small class="muted" id="fare-sub">Based on actual route distance when available.</small></div>' +
+          '<div id="rider-availability" class="rider-availability muted"></div>' +
         '</div>' +
 
         '<div class="booking-card">' +
-          '<div class="profile-card__head"><h3>Map & estimate</h3><span class="pill">Fixed prices</span></div>' +
-          (!showPrice ? pricing.hiddenFareHtml(settings, 'ride') : '') +
-          '<div id="map-card">' + mapEmbedHTML('Pickup', 'Your destination', saved, null) + '</div>' +
-          '<p class="fineprint" id="fare-note">' + (showPrice ? 'Estimate updates based on your pickup and destination.' : 'Prices are hidden right now. You can still request and confirm by call.') + '</p>' +
-          '<div class="booking-fare-inline" id="fare-notice"><span class="booking-fare-inline__label">Estimated fare</span><strong class="booking-fare-inline__value" id="fare-output">' + (showPrice ? 'Select destination' : 'Call / negotiate') + '</strong><small class="muted" id="fare-sub">Based on pickup and destination.</small></div>' +
+          '<div class="profile-card__head"><h3>Choose a ride</h3></div>' +
+          '<div class="option-row option-row--static">' +
+            '<span class="option-row__icon">' + (isRide ? ICONS.ride : ICONS.delivery) + '</span>' +
+            '<span class="option-row__body"><strong>' + (isRide ? 'Motorcycle Taxi' : 'Parcel Delivery') + '</strong><small>' + (isRide ? 'Fast motorcycle pickup' : 'Send a parcel with a biker') + '</small></span>' +
+            '<strong class="option-row__fare" id="ride-option-fare">' + (showPrice ? '—' : 'Call') + '</strong>' +
+          '</div>' +
         '</div>' +
 
         '<div class="booking-bottom" id="booking-bottom">' +
-          '<button class="cta-black" type="submit">' + (isRide ? 'Request ride' : 'Request delivery') + '</button>' +
+          '<button class="cta-black" id="request-ride-btn" type="submit">' + (isRide ? 'REQUEST A RIDE' : 'REQUEST DELIVERY') + '</button>' +
           '<p class="fineprint booking-footnote">Cash or mobile money after confirmation.</p>' +
         '</div>' +
       '</form></div>';
@@ -470,223 +587,457 @@
     var dests = allDestinations(fixedPrices, zones);
     var showPrice = pricing.ridePricesVisible(settings);
     var currentLocation = readSavedLocation();
-    var selectedDest = null;
+    var pickupPoint = currentLocation ? { lat: currentLocation.lat, lng: currentLocation.lng, label: 'Current location', address: 'Current location' } : null;
+    var destPoint = null;
+    var mapMode = 'route';
+    var routeInfo = null;
+    var riderMarkers = [];
+    var map = null;
+    var routeLine = null;
+    var pickupMarker = null;
+    var destMarker = null;
+    var radiusLayer = null;
+    var riderLayer = null;
+    var submitting = false;
 
-    function getDest() {
-      var id = (form.querySelector('[name="destination_id"]') || {}).value || '';
-      return dests.filter(function (d) { return d.id === id; })[0] || null;
+    function setStatus(msg) { var el = document.getElementById('location-status'); if (el) el.textContent = msg; }
+    function pickupInput() { return form.querySelector('#pickup-input'); }
+    function dropoffInput() { return form.querySelector('#dropoff-input'); }
+
+    function ensureMap() {
+      var host = document.getElementById('map-card');
+      if (!host) return null;
+      if (!window.L) { host.innerHTML = mapEmbedHTML('Pickup', (destPoint && destPoint.label) || 'Destination', pickupPoint, destPoint); return null; }
+      if (map && host.querySelector('.leaflet-container')) return map;
+      host.innerHTML = '<div class="live-map" id="live-map"></div>';
+      map = L.map('live-map', { zoomControl: true, attributionControl: false });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+      riderLayer = L.layerGroup().addTo(map);
+      radiusLayer = L.layerGroup().addTo(map);
+      setTimeout(function(){ try { map.invalidateSize(); } catch(e){} }, 60);
+      return map;
     }
 
-    function updateFare() {
-      var dest = getDest();
-      selectedDest = dest;
-      var pickupLabel = (form.querySelector('[name="pickup_address"]') || {}).value || 'Pickup';
-      var dropoffInput = form.querySelector('[name="dropoff_address"]');
-      if (dest && dropoffInput && !dropoffInput.value.trim()) dropoffInput.value = dest.label;
-      if (dest && dropoffInput && dropoffInput.value.trim() === dest.label) {
-        // keep synced
-      }
-      var map = document.getElementById('map-card');
-      if (map) map.innerHTML = mapEmbedHTML(pickupLabel, (dropoffInput && dropoffInput.value) || (dest && dest.label) || 'Your destination', currentLocation, dest && typeof dest.lat === 'number' ? {lat:dest.lat,lng:dest.lng} : null);
+    function iconDot(color) {
+      return L.divIcon({ className: 'kbz-map-pin', html: '<span style="background:' + color + '"></span>', iconSize: [18,18], iconAnchor:[9,9] });
+    }
+    function iconBike() {
+      return L.divIcon({ className: 'kbz-bike-pin', html: '<span>🏍</span>', iconSize: [28,28], iconAnchor:[14,14] });
+    }
 
-      var fare = 0;
-      var note = 'Select a destination to see an estimate.';
-      if (dest && dest.kind === 'route' && dest.price > 0 && !currentLocation) {
-        // fallback to known fixed route price if location unavailable
-        fare = dest.price;
-        note = 'Estimate based on selected route.';
-      } else if (currentLocation && dest && typeof dest.lat === 'number') {
-        var km = pricing.haversineKm(currentLocation.lat, currentLocation.lng, dest.lat, dest.lng);
-        fare = pricing.estimateFare(settings, km);
-        note = 'Estimate based on your pickup and destination.';
-      } else if (currentLocation && !dest) {
-        note = 'Choose a destination to calculate your trip.';
-      } else if (!currentLocation && dest) {
-        fare = dest.price || 0;
-        note = 'Allow location for a pickup-based estimate.';
+    function renderMap(targetMap, targetRiderLayer, targetRadiusLayer) {
+      var m = targetMap || ensureMap();
+      var rl = targetRiderLayer || riderLayer;
+      var rad = targetRadiusLayer || radiusLayer;
+      if (!m) return;
+      // for main map clear managed layers
+      if (!targetMap) {
+        [pickupMarker,destMarker,routeLine].forEach(function(l){ if(l){ try{m.removeLayer(l);}catch(e){} } });
+        pickupMarker = destMarker = routeLine = null;
+        if (rad) rad.clearLayers();
+      } else {
+        if (rad) rad.clearLayers();
       }
+      var pMark = null, dMark = null, rLine = null;
+      if (pickupPoint) pMark = L.marker([pickupPoint.lat, pickupPoint.lng], { icon: iconDot('#111') }).addTo(m).bindPopup('Pickup');
+      if (destPoint) dMark = L.marker([destPoint.lat, destPoint.lng], { icon: iconDot('#05A357') }).addTo(m).bindPopup('Destination');
+      if (mapMode === 'route' && routeInfo && routeInfo.geometry && routeInfo.geometry.coordinates) {
+        var latlngs = routeInfo.geometry.coordinates.map(function(c){ return [c[1], c[0]]; });
+        rLine = L.polyline(latlngs, { color: '#3F8CFF', weight: 5, opacity: 0.9 }).addTo(m);
+        m.fitBounds(rLine.getBounds().pad(0.25));
+      } else if (mapMode === 'route' && pickupPoint && destPoint) {
+        rLine = L.polyline([[pickupPoint.lat,pickupPoint.lng],[destPoint.lat,destPoint.lng]], { color: '#3F8CFF', weight: 4, opacity: 0.7, dashArray: '8 8' }).addTo(m);
+        m.fitBounds(rLine.getBounds().pad(0.25));
+      } else if (mapMode === 'radius' && pickupPoint) {
+        drawRadiusPricing(m, rad);
+      } else if (pickupPoint) {
+        m.setView([pickupPoint.lat, pickupPoint.lng], 14);
+      } else {
+        m.setView([-13.98, 33.78], 7);
+      }
+      if (!targetMap) { pickupMarker = pMark; destMarker = dMark; routeLine = rLine; }
+      renderRiders(rl);
+      return { map:m, riderLayer:rl, radiusLayer:rad };
+    }
 
+    function radiusKmList() {
+      var s = pricing.normalizeSettings(settings);
+      var base = Number(s.base_fare || 1500);
+      var perKm = Number(s.price_per_km || 450);
+      // use sensible defaults around configured pricing; admin can tune by base/perKm.
+      return [1,2,3,5,10].map(function(km){ return { km: km, fare: Math.round(base + Math.max(0.5, km) * perKm) }; });
+    }
+
+    function drawRadiusPricing(m, layer) {
+      if (!pickupPoint || !window.L) return;
+      var target = layer || radiusLayer;
+      var list = radiusKmList();
+      var colors = ['#3F8CFF','#05A357','#FFC043','#FF7A45','#E11900'];
+      list.forEach(function(item, idx){
+        var circle = L.circle([pickupPoint.lat, pickupPoint.lng], {
+          radius: item.km * 1000,
+          color: colors[idx % colors.length],
+          weight: 2,
+          fillColor: colors[idx % colors.length],
+          fillOpacity: 0.06
+        }).addTo(target);
+        circle.on('click', function(){
+          var note = document.getElementById('fare-note');
+          var out = document.getElementById('fare-output');
+          var sub = document.getElementById('fare-sub');
+          if (out) out.textContent = showPrice ? ui.money(item.fare) : 'Call / negotiate';
+          if (sub) sub.textContent = 'Radius estimate: ' + item.km + ' km from pickup (straight-line).';
+          if (note) note.textContent = 'Radius pricing is a straight-line guide from pickup. Actual trip fare uses route distance when you request a ride.';
+        });
+      });
+      var group = L.featureGroup(target.getLayers());
+      if (group.getLayers().length) m.fitBounds(group.getBounds().pad(0.12));
+      var box = document.getElementById('radius-card');
+      if (box) {
+        box.hidden = false;
+        box.innerHTML = '<div class="radius-card__head"><strong>Radius pricing</strong><small>Tap a circle on the map. Straight-line distance, not road distance.</small></div>' +
+          '<div class="radius-list">' + list.map(function(item){
+            return '<button type="button" class="radius-pill" data-radius-km="' + item.km + '"><span>' + item.km + ' km</span><strong>' + (showPrice ? ui.money(item.fare) : 'Call') + '</strong></button>';
+          }).join('') + '</div>';
+        box.querySelectorAll('[data-radius-km]').forEach(function(btn){
+          btn.addEventListener('click', function(){
+            var km = Number(btn.getAttribute('data-radius-km'));
+            var found = list.filter(function(x){return x.km===km;})[0];
+            if (found) {
+              var out = document.getElementById('fare-output');
+              var sub = document.getElementById('fare-sub');
+              var note = document.getElementById('fare-note');
+              if (out) out.textContent = showPrice ? ui.money(found.fare) : 'Call / negotiate';
+              if (sub) sub.textContent = 'Radius estimate: ' + found.km + ' km from pickup (straight-line).';
+              if (note) note.textContent = 'Radius pricing is a straight-line guide from pickup. Actual trip fare uses route distance when you request a ride.';
+            }
+          });
+        });
+      }
+    }
+
+    async function renderRiders(targetLayer) {
+      var host = document.getElementById('rider-availability');
+      try {
+        var riders = await db.listAvailableRiders();
+        riders = (riders || []).filter(function(r){ return typeof r.lat === 'number' && typeof r.lng === 'number' && isFinite(r.lat) && isFinite(r.lng); });
+        if (host) host.textContent = riders.length ? (riders.length + ' motorcycle' + (riders.length === 1 ? '' : 's') + ' available nearby.') : 'No motorcycles available nearby right now. You can still request a ride.';
+        var layer = targetLayer || riderLayer;
+        if (layer && window.L) {
+          layer.clearLayers();
+          riders.slice(0, 30).forEach(function(r){
+            L.marker([r.lat, r.lng], { icon: iconBike() }).addTo(layer).bindPopup('Available motorcycle');
+          });
+        }
+        return riders;
+      } catch (e) {
+        if (host) host.textContent = 'Motorcycle availability will appear when location service is connected.';
+        return [];
+      }
+    }
+
+    function syncModeUI() {
+      document.querySelectorAll('[data-map-mode]').forEach(function(btn){
+        btn.classList.toggle('is-active', btn.getAttribute('data-map-mode') === mapMode);
+      });
+      var radius = document.getElementById('radius-card');
+      if (radius) radius.hidden = mapMode !== 'radius';
+    }
+
+    async function computeAndRender(openMap) {
+      routeInfo = null;
       var out = document.getElementById('fare-output');
       var sub = document.getElementById('fare-sub');
-      var fareNote = document.getElementById('fare-note');
+      var note = document.getElementById('fare-note');
+      var optionFare = document.getElementById('ride-option-fare');
+      var fare = 0;
+      var distanceKm = 0;
+      var usedRoad = false;
+
+      if (pickupPoint && destPoint) {
+        var road = await fetchRoute(pickupPoint, destPoint);
+        if (road && road.distanceKm) {
+          routeInfo = road;
+          distanceKm = road.distanceKm;
+          fare = pricing.estimateFare(settings, distanceKm);
+          usedRoad = true;
+        } else {
+          distanceKm = pricing.haversineKm(pickupPoint.lat, pickupPoint.lng, destPoint.lat, destPoint.lng);
+          fare = pricing.estimateFare(settings, distanceKm);
+        }
+      } else if (!pickupPoint && destPoint) {
+        var match = dests.filter(function(d){ return d.label === destPoint.label && d.price; })[0];
+        if (match) fare = match.price;
+      }
+
       if (out) out.textContent = showPrice ? (fare > 0 ? ui.money(fare) : 'Select destination') : 'Call / negotiate';
-      if (sub) sub.textContent = note;
-      if (fareNote) fareNote.textContent = showPrice ? note : 'Prices are hidden right now. You can still request and confirm by call.';
-      return { fare: fare, dest: dest };
+      if (optionFare) optionFare.textContent = showPrice ? (fare > 0 ? ui.money(fare) : '—') : 'Call';
+      if (sub) sub.textContent = pickupPoint && destPoint ? (usedRoad ? ('Road distance: ' + distanceKm.toFixed(1) + ' km' + (routeInfo && routeInfo.durationMin ? (' · about ' + Math.max(1, Math.round(routeInfo.durationMin)) + ' min') : '')) : ('Estimated distance: ' + distanceKm.toFixed(1) + ' km (straight-line fallback)')) : 'Based on actual route distance when available.';
+      if (note) note.textContent = showPrice ? (pickupPoint && destPoint ? (usedRoad ? 'Fare is calculated from the actual road route and current pricing settings.' : 'Route service unavailable; fare uses straight-line distance fallback. You can still request a ride.') : 'Select pickup and destination to see the route and fare.') : 'Prices are hidden right now. You can still request and confirm by call.';
+
+      renderMap();
+      if (openMap && pickupPoint && destPoint && typeof pickupPoint.lat === 'number' && typeof destPoint.lat === 'number') {
+        openRouteScreen({ fare: fare, distanceKm: distanceKm, usedRoad: usedRoad });
+      }
+      return { fare: fare, distanceKm: distanceKm, usedRoad: usedRoad };
     }
 
-    var useLocationBtn = document.getElementById('use-location');
-    if (useLocationBtn) useLocationBtn.addEventListener('click', async function () {
-      currentLocation = await captureLocation('location-status');
-      if (currentLocation) {
-        var pickup = form.querySelector('[name="pickup_address"]');
-        if (pickup && !pickup.value) pickup.value = 'My current location';
-      }
-      updateFare();
-    });
-
-    form.addEventListener('change', function (e) {
-      if (e.target && e.target.name === 'destination_id') {
-        var dest = getDest();
-        var dropoff = form.querySelector('[name="dropoff_address"]');
-        if (dest && dropoff) dropoff.value = dest.label;
-      }
-      updateFare();
-    });
-    form.addEventListener('input', function (e) {
-      if (e.target && (e.target.name === 'dropoff_address' || e.target.name === 'pickup_address')) {
-        // when typing custom dropoff, keep selectedDest only if name matches
-        var dest = getDest();
-        var dropoff = form.querySelector('[name="dropoff_address"]');
-        if (dest && dropoff && dropoff.value.trim().toLowerCase() !== String(dest.label).toLowerCase().trim()) {
-          // keep dest selection but don't force; price will still use selected dest coords
-        }
-        updateFare();
-      }
-    });
-
-    var clearDestBtn = document.getElementById('clear-destination');
-    if (clearDestBtn) clearDestBtn.addEventListener('click', function () {
-      var dropoff = form.querySelector('[name="dropoff_address"]');
-      var destSel = form.querySelector('[name="destination_id"]');
-      if (dropoff) { dropoff.value = ''; dropoff.focus(); }
-      if (destSel) destSel.value = '';
-      updateFare();
-    });
-
-    var mapBtn = document.getElementById('pick-on-map');
-    if (mapBtn) mapBtn.addEventListener('click', openMapPicker);
-
-    function openMapPicker() {
-      var existing = document.querySelector('.map-picker');
-      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-      var pickupField = form.querySelector('[name="pickup_address"]');
-      var overlay = ui.el('<div class="map-picker" role="dialog" aria-modal="true" aria-label="Set pickup on map">' +
-        '<div class="map-picker__canvas">' + mapEmbedHTML('Pickup', 'Your destination', currentLocation, null) + '</div>' +
-        '<button type="button" class="map-picker__back" data-picker-close aria-label="Back">' + ICONS.back + '</button>' +
-        '<span class="map-picker__pin">' + ICONS.pin + '</span>' +
-        '<button type="button" class="map-picker__locate" id="picker-locate" aria-label="Use my location">' + ICONS.locate + '</button>' +
-        '<div class="map-picker__loading" id="picker-loading" hidden></div>' +
+    function openRouteScreen(calc) {
+      if (!pickupPoint || !destPoint || typeof pickupPoint.lat !== 'number' || typeof destPoint.lat !== 'number') return;
+      var existing = document.querySelector('.map-picker.route-screen'); if (existing) existing.remove();
+      var overlay = ui.el('<div class="map-picker route-screen" role="dialog" aria-modal="true">' +
+        '<div class="map-picker__canvas" id="route-map"></div>' +
+        '<button type="button" class="map-picker__back" data-route-close aria-label="Back">' + ICONS.back + '</button>' +
         '<div class="map-picker__sheet">' +
           '<div class="sheet-handle"></div>' +
-          '<p class="eyebrow">Set pickup</p>' +
-          '<h2>Where are you?</h2>' +
-          '<p class="muted" id="picker-status">Centre the pin on your pickup point.</p>' +
-          '<label class="field"><span>Pickup address</span><input class="input" id="picker-address" value="' + ui.esc((pickupField && pickupField.value) || 'My current location') + '"></label>' +
-          '<button type="button" class="cta-black" id="picker-confirm">Confirm pickup</button>' +
-        '</div>' +
-      '</div>');
+          '<p class="eyebrow">Trip route</p>' +
+          '<h2>' + ui.esc((destPoint && destPoint.label) || 'Destination') + '</h2>' +
+          '<p class="muted">' + ui.esc((pickupPoint && pickupPoint.label) || 'Pickup') + ' ? ' + ui.esc((destPoint && destPoint.label) || 'Destination') + '</p>' +
+          '<p class="muted" id="route-screen-note">' + (calc && calc.usedRoad ? ('Road distance: ' + Number(calc.distanceKm||0).toFixed(1) + ' km') : 'Estimated route') + '</p>' +
+          '<div class="booking-fare-inline" style="margin-top:10px;"><span class="booking-fare-inline__label">Estimated fare</span><strong class="booking-fare-inline__value">' + (showPrice ? ((calc && calc.fare)>0 ? ui.money(calc.fare) : 'Select destination') : 'Call / negotiate') + '</strong><small class="muted">Fare uses actual route distance and current pricing settings.</small></div>' +
+          '<button type="button" class="cta-black" id="route-request-btn" style="margin-top:14px;">' + (kind === 'ride' ? 'REQUEST A RIDE' : 'REQUEST DELIVERY') + '</button>' +
+        '</div></div>');
       document.body.appendChild(overlay);
-      var loading = overlay.querySelector('#picker-loading');
-      var status = overlay.querySelector('#picker-status');
-      var address = overlay.querySelector('#picker-address');
-      var canvas = overlay.querySelector('.map-picker__canvas');
-
-      overlay.addEventListener('click', function (e) {
-        if (e.target.closest('[data-picker-close]')) closePicker();
-      });
-      overlay.querySelector('#picker-locate').addEventListener('click', async function () {
-        loading.hidden = false;
-        status.textContent = 'Finding your location...';
-        var loc = await captureLocation('picker-status');
-        loading.hidden = true;
-        if (loc) {
-          currentLocation = loc;
-          canvas.innerHTML = mapEmbedHTML('Pickup', 'Your destination', loc, null);
-          if (!address.value) address.value = 'My current location';
-        }
-      });
-      overlay.querySelector('#picker-confirm').addEventListener('click', function () {
-        if (pickupField) pickupField.value = (address.value || '').trim() || 'My current location';
-        if (currentLocation) saveLocation(currentLocation);
-        closePicker();
-        updateFare();
-        openOptionSheet();
-      });
-      function closePicker() { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
-      address.focus();
+      if (window.L) {
+        var rmap = L.map(overlay.querySelector('#route-map'), { zoomControl:true, attributionControl:false });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(rmap);
+        var rl = L.layerGroup().addTo(rmap);
+        var rad = L.layerGroup().addTo(rmap);
+        setTimeout(function(){ try{ rmap.invalidateSize(); renderMap(rmap, rl, rad); } catch(e){} }, 80);
+      } else {
+        overlay.querySelector('#route-map').innerHTML = mapEmbedHTML((pickupPoint&&pickupPoint.label)||'Pickup', (destPoint&&destPoint.label)||'Destination', pickupPoint, destPoint);
+      }
+      overlay.addEventListener('click', function(e){ if (e.target.closest('[data-route-close]')) overlay.remove(); });
+      overlay.querySelector('#route-request-btn').addEventListener('click', function(){ overlay.remove(); var btn = document.getElementById('request-ride-btn'); if (btn) btn.click(); });
     }
 
-    function openOptionSheet() {
-      var existing = document.querySelector('.option-sheet');
-      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-      var fareText = (document.getElementById('fare-output') || {}).textContent || '';
-      var label = kind === 'ride' ? 'Request ride' : 'Request delivery';
-      var overlay = ui.el('<div class="option-sheet" role="dialog" aria-modal="true" aria-label="Confirm ride">' +
-        '<div class="option-sheet__backdrop" data-option-close></div>' +
-        '<div class="option-sheet__panel">' +
-          '<div class="sheet-handle"></div>' +
-          '<p class="eyebrow">Choose option</p>' +
-          '<h2>' + (kind === 'ride' ? 'Ready to ride' : 'Ready to send') + '</h2>' +
-          '<div class="option-row">' +
-            '<span class="option-row__icon">' + (kind === 'ride' ? ICONS.ride : ICONS.delivery) + '</span>' +
-            '<span class="option-row__body"><strong>' + (kind === 'ride' ? 'Standard boda' : 'Parcel delivery') + '</strong><small>Confirm details with your Biker after pickup</small></span>' +
-            '<strong class="option-row__fare">' + ui.esc(fareText) + '</strong>' +
-          '</div>' +
-          '<button type="button" class="cta-black" id="option-request">' + label + '</button>' +
-          '<button type="button" class="btn btn--ghost btn--block" data-option-close>Back to details</button>' +
-        '</div>' +
-      '</div>');
-      document.body.appendChild(overlay);
-      overlay.addEventListener('click', function (e) {
-        if (e.target.closest('[data-option-close]')) {
-          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-        }
+    function bindAutocomplete(input, type) {
+      if (!input) return;
+      var box = document.getElementById(type === 'pickup' ? 'pickup-suggestions' : 'dropoff-suggestions');
+      var timer = null;
+      function close() { if (box) { box.hidden = true; box.innerHTML = ''; } }
+      function render(items) {
+        if (!box) return;
+        if (!items.length) { close(); return; }
+        box.hidden = false;
+        box.innerHTML = items.map(function(item, idx){
+          return '<button type="button" class="place-suggestion" data-idx="' + idx + '"><strong>' + ui.esc(item.label) + '</strong><small>' + ui.esc(item.sub || '') + '</small></button>';
+        }).join('');
+        box.querySelectorAll('[data-idx]').forEach(function(btn){
+          btn.addEventListener('mousedown', function(ev){ ev.preventDefault(); });
+          btn.addEventListener('click', function(){
+            var item = items[Number(btn.getAttribute('data-idx'))];
+            if (!item) return;
+            if (type === 'pickup') {
+              pickupPoint = { lat: item.lat, lng: item.lng, label: item.label, address: item.sub || item.label };
+              input.value = item.label;
+              currentLocation = { lat: item.lat, lng: item.lng, label: item.label, accuracy: null, savedAt: new Date().toISOString() };
+              saveLocation(currentLocation);
+            } else {
+              destPoint = { lat: item.lat, lng: item.lng, label: item.label, address: item.sub || item.label };
+              input.value = item.label;
+            }
+            close();
+            computeAndRender(true);
+          });
+        });
+      }
+
+      input.addEventListener('input', function(){
+        var q = (input.value || '').trim();
+        if (type === 'pickup') { if (pickupPoint && q !== pickupPoint.label) pickupPoint = null; }
+        if (type === 'dropoff') { if (destPoint && q !== destPoint.label) destPoint = null; }
+        clearTimeout(timer);
+        if (q.length < 2) { close(); return; }
+        timer = setTimeout(async function(){
+          var items = [];
+          if (mapsConfigured()) {
+            try {
+              var gm = await loadGoogleMaps();
+              var service = new gm.places.AutocompleteService();
+              var bias = (pickupPoint || currentLocation) ? { lat: (pickupPoint||currentLocation).lat, lng: (pickupPoint||currentLocation).lng } : { lat: -13.9626, lng: 33.7741 };
+              items = await new Promise(function(resolve){
+                service.getPlacePredictions({ input: q, componentRestrictions: { country: 'mw' }, locationBias: new gm.Circle({ center: bias, radius: 50000 }).getBounds() }, function(preds, status){
+                  if (status !== gm.places.PlacesServiceStatus.OK || !preds) return resolve([]);
+                  var tmp = document.createElement('div');
+                  var places = new gm.places.PlacesService(tmp);
+                  var out = []; var pending = Math.min(preds.length, 5);
+                  preds.slice(0,5).forEach(function(p){
+                    places.getDetails({ placeId: p.place_id, fields: ['geometry','name','formatted_address'] }, function(detail, st){
+                      if (st === gm.places.PlacesServiceStatus.OK && detail && detail.geometry && detail.geometry.location) {
+                        out.push({ label: detail.name || p.structured_formatting.main_text, sub: detail.formatted_address || p.description, lat: detail.geometry.location.lat(), lng: detail.geometry.location.lng() });
+                      }
+                      pending -= 1; if (pending === 0) resolve(out);
+                    });
+                  });
+                });
+              });
+            } catch (e) { items = []; }
+          }
+          if (!items.length) items = await nominatimSearch(q, pickupPoint || currentLocation);
+          // also include matching fixed destinations
+          if (type === 'dropoff') {
+            var ql = q.toLowerCase();
+            dests.forEach(function(d){
+              if (d.label.toLowerCase().indexOf(ql) > -1 && typeof d.lat === 'number') {
+                items.unshift({ label: d.label, sub: 'Saved destination', lat: d.lat, lng: d.lng, price: d.price });
+              }
+            });
+          }
+          var seen = {};
+          items = items.filter(function(it){ var k=(it.label+'|'+it.lat.toFixed(4)+','+it.lng.toFixed(4)).toLowerCase(); if(seen[k]) return false; seen[k]=true; return true; }).slice(0,6);
+          render(items);
+        }, 260);
       });
-      overlay.querySelector('#option-request').addEventListener('click', function () {
-        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-        if (form.requestSubmit) form.requestSubmit();
-        else form.dispatchEvent(new Event('submit', { cancelable: true }));
-      });
+      input.addEventListener('blur', function(){ setTimeout(close, 160); });
     }
 
-    // Auto-capture location when permission was previously granted.
-    if (!currentLocation && navigator.permissions && navigator.permissions.query) {
+    bindAutocomplete(pickupInput(), 'pickup');
+    bindAutocomplete(dropoffInput(), 'dropoff');
+
+    var clearBtn = document.getElementById('clear-destination');
+    if (clearBtn) clearBtn.addEventListener('click', function(){ destPoint = null; if (dropoffInput()) { dropoffInput().value=''; dropoffInput().focus(); } computeAndRender(); });
+
+    document.querySelectorAll('[data-map-mode]').forEach(function(btn){
+      btn.addEventListener('click', function(){ mapMode = btn.getAttribute('data-map-mode'); syncModeUI(); renderMap(); if (mapMode==='radius') computeAndRender(); });
+    });
+
+    // Auto-capture pickup GPS (no button) with permission.
+    async function autoPickup() {
+      if (pickupPoint && pickupInput() && pickupInput().value) { return; }
+      if (!navigator.geolocation) { setStatus('Location unavailable. Enter pickup manually or use map.'); return; }
+      setStatus('Detecting your current location...');
       try {
-        navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
-          if (p && p.state === 'granted') return captureLocation('location-status').then(function (loc) { if (loc) { currentLocation = loc; updateFare(); } });
-        }).catch(function(){});
-      } catch (e) {}
+        var pos = await new Promise(function(resolve, reject){ navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy:true, timeout:12000, maximumAge:300000 }); });
+        currentLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Current location', accuracy: pos.coords.accuracy, savedAt: new Date().toISOString() };
+        saveLocation(currentLocation);
+        var rev = await reverseGeocode(currentLocation.lat, currentLocation.lng);
+        pickupPoint = { lat: currentLocation.lat, lng: currentLocation.lng, label: (rev && rev.label) || 'Current location', address: (rev && rev.address) || 'Current location' };
+        if (pickupInput() && !pickupInput().value) pickupInput().value = pickupPoint.label;
+        setStatus('Pickup set from your current location.');
+      } catch (e) {
+        setStatus('Could not get GPS automatically. Enter pickup manually or use Set location on map.');
+      }
+      computeAndRender();
     }
-    updateFare();
+
+    // Map picker (real)
+    var mapPickBtn = document.getElementById('pick-on-map');
+    if (mapPickBtn) mapPickBtn.addEventListener('click', function(){ openMapPicker(); });
+
+    function openMapPicker() {
+      var existing = document.querySelector('.map-picker'); if (existing) existing.remove();
+      var overlay = ui.el('<div class="map-picker" role="dialog" aria-modal="true">' +
+        '<div class="map-picker__canvas" id="picker-map"></div>' +
+        '<button type="button" class="map-picker__back" data-picker-close aria-label="Back">' + ICONS.back + '</button>' +
+        '<span class="map-picker__pin">' + ICONS.pin + '</span>' +
+        '<button type="button" class="map-picker__locate" id="picker-locate" aria-label="Locate me">' + ICONS.locate + '</button>' +
+        '<div class="map-picker__sheet">' +
+          '<div class="sheet-handle"></div>' +
+          '<p class="eyebrow">Set location on map</p>' +
+          '<h2>Move the map to choose</h2>' +
+          '<p class="muted" id="picker-status">Drag the map so the pin points to your pickup or destination.</p>' +
+          '<label class="field"><span>Selected location</span><input class="input" id="picker-address" value="' + ui.esc((pickupPoint && pickupPoint.label) || '') + '"></label>' +
+          '<div class="row" style="gap:8px;margin-top:10px;">' +
+            '<button type="button" class="btn btn--ghost" id="picker-use-pickup" style="flex:1">Use as pickup</button>' +
+            '<button type="button" class="btn btn--primary" id="picker-use-dest" style="flex:1">Use as destination</button>' +
+          '</div>' +
+        '</div></div>');
+      document.body.appendChild(overlay);
+      var pmap = null; var center = pickupPoint || currentLocation || {lat:-13.9833,lng:33.7833};
+      if (window.L) {
+        pmap = L.map(overlay.querySelector('#picker-map'), { zoomControl:true, attributionControl:false }).setView([center.lat, center.lng], pickupPoint?15:12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(pmap);
+        setTimeout(function(){ try{pmap.invalidateSize();}catch(e){} }, 80);
+      } else {
+        overlay.querySelector('#picker-map').innerHTML = mapEmbedHTML('Pickup','Destination',center,null);
+      }
+      var addr = overlay.querySelector('#picker-address');
+      var pstatus = overlay.querySelector('#picker-status');
+      async function lookupCenter() {
+        if (!pmap) return;
+        var c = pmap.getCenter();
+        pstatus.textContent = 'Finding place name...';
+        var rev = await reverseGeocode(c.lat, c.lng);
+        addr.value = (rev && rev.label) || (c.lat.toFixed(5) + ', ' + c.lng.toFixed(5));
+        addr.dataset.lat = c.lat; addr.dataset.lng = c.lng; addr.dataset.address = (rev && rev.address) || addr.value;
+        pstatus.textContent = 'Pin location updated.';
+      }
+      if (pmap) { pmap.on('moveend', lookupCenter); lookupCenter(); }
+      overlay.addEventListener('click', function(e){ if (e.target.closest('[data-picker-close]')) overlay.remove(); });
+      overlay.querySelector('#picker-locate').addEventListener('click', async function(){
+        pstatus.textContent = 'Finding your location...';
+        try {
+          var pos = await new Promise(function(resolve,reject){ navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:12000,maximumAge:300000}); });
+          if (pmap) pmap.setView([pos.coords.latitude,pos.coords.longitude], 16);
+        } catch(e){ pstatus.textContent = 'Could not get your location.'; }
+      });
+      function apply(type) {
+        var lat = Number(addr.dataset.lat || center.lat); var lng = Number(addr.dataset.lng || center.lng);
+        var point = { lat: lat, lng: lng, label: (addr.value || '').trim() || 'Selected location', address: addr.dataset.address || addr.value || '' };
+        if (type === 'pickup') { pickupPoint = point; if (pickupInput()) pickupInput().value = point.label; currentLocation = {lat:lat,lng:lng,label:point.label,accuracy:null,savedAt:new Date().toISOString()}; saveLocation(currentLocation); setStatus('Pickup set from map.'); }
+        else { destPoint = point; if (dropoffInput()) dropoffInput().value = point.label; }
+        overlay.remove(); computeAndRender(type === 'dest');
+      }
+      overlay.querySelector('#picker-use-pickup').addEventListener('click', function(){ apply('pickup'); });
+      overlay.querySelector('#picker-use-dest').addEventListener('click', function(){ apply('dest'); });
+    }
 
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (submitting) return;
+      var btn = document.getElementById('request-ride-btn');
       var v = ui.formValues(form);
-      var btn = form.querySelector('button[type="submit"]');
-      btn.disabled = true; btn.textContent = 'Finding a Biker...';
       try {
-        var calc = updateFare();
-        var dest = calc.dest;
-        var fare = calc.fare || 0;
-        // if fixed route selected but no location, allow fixed route price
-        if (!fare && dest && dest.price) fare = dest.price;
-        if (showPrice && fare <= 0) {
-          throw new Error('Select a destination or allow location so we can calculate the estimate.');
+        if (!pickupPoint && pickupInput() && pickupInput().value.trim()) {
+          // allow manual text pickup with no coords
+          pickupPoint = { label: pickupInput().value.trim(), address: pickupInput().value.trim() };
         }
-        var pickupLat = (currentLocation && currentLocation.lat) || null;
-        var pickupLng = (currentLocation && currentLocation.lng) || null;
-        var dropLat = (dest && typeof dest.lat === 'number') ? dest.lat : null;
-        var dropLng = (dest && typeof dest.lng === 'number') ? dest.lng : null;
-        var km = (pickupLat != null && dropLat != null) ? pricing.haversineKm(pickupLat, pickupLng, dropLat, dropLng) : 1;
+        if (!destPoint && dropoffInput() && dropoffInput().value.trim()) {
+          var typed = dropoffInput().value.trim().toLowerCase();
+          var match = dests.filter(function(d){ return String(d.label||'').toLowerCase() === typed && typeof d.lat === 'number'; })[0];
+          if (match) {
+            destPoint = { lat: match.lat, lng: match.lng, label: match.label, address: match.label };
+          } else {
+            setStatus('Please select a destination suggestion so we can calculate the route.');
+            throw new Error('Select a destination from suggestions or use Set location on map.');
+          }
+        }
+        var calc = await computeAndRender();
+        var fare = calc.fare || 0;
+        if (showPrice && fare <= 0) throw new Error('Select a destination to calculate the fare.');
+        submitting = true;
+        if (btn) { btn.disabled = true; btn.textContent = 'REQUESTING...'; }
+        var pickupLat = pickupPoint && typeof pickupPoint.lat === 'number' ? pickupPoint.lat : null;
+        var pickupLng = pickupPoint && typeof pickupPoint.lng === 'number' ? pickupPoint.lng : null;
+        var dropLat = destPoint && typeof destPoint.lat === 'number' ? destPoint.lat : null;
+        var dropLng = destPoint && typeof destPoint.lng === 'number' ? destPoint.lng : null;
+        var km = Number(calc.distanceKm || ((pickupLat!=null && dropLat!=null) ? pricing.haversineKm(pickupLat,pickupLng,dropLat,dropLng) : 1));
 
         var order = await db.createOrder({
           customer_id: session.user.id, kind: kind, status: 'pending',
-          pickup_address: v.pickup_address, dropoff_address: v.dropoff_address,
+          pickup_address: (pickupPoint && pickupPoint.label) || v.pickup_address, dropoff_address: (destPoint && destPoint.label) || v.dropoff_address,
           pickup_lat: pickupLat, pickup_lng: pickupLng,
           dropoff_lat: dropLat, dropoff_lng: dropLng,
           distance_km: Number(km || 1), subtotal: fare, delivery_fee: 0, total: fare,
           payment_method: 'cash', payment_status: 'unpaid',
-          notes: [v.phone && ('Phone: ' + v.phone), v.parcel_size && ('Size: ' + v.parcel_size), v.notes, dest ? ('Destination: ' + dest.label) : '', !showPrice ? 'PRICE HIDDEN: negotiate/call before trip' : ''].filter(Boolean).join(' · ')
+          notes: [v.phone && ('Phone: ' + v.phone), v.parcel_size && ('Size: ' + v.parcel_size), v.notes, destPoint ? ('Destination: ' + destPoint.label) : '', !showPrice ? 'PRICE HIDDEN: negotiate/call before trip' : ''].filter(Boolean).join(' · ')
         });
-        await db.appendLedger({ entity_type: 'order', entity_id: order.id, event_type: 'order_placed', payload: { kind: kind, total: fare, pickup: v.pickup_address, dropoff: v.dropoff_address }, actor_id: session.user.id });
+        await db.appendLedger({ entity_type: 'order', entity_id: order.id, event_type: 'order_placed', payload: { kind: kind, total: fare, pickup: (pickupPoint && pickupPoint.label) || v.pickup_address, dropoff: (destPoint && destPoint.label) || v.dropoff_address }, actor_id: session.user.id });
         ui.toast(kind === 'ride' ? 'Ride requested' : 'Delivery requested', 'success');
         router.go('orders/' + order.id);
       } catch (err) {
         ui.toast(err.message || 'Could not place request', 'error');
-        btn.disabled = false; btn.textContent = kind === 'ride' ? 'Request ride' : 'Request delivery';
+        submitting = false;
+        if (btn) { btn.disabled = false; btn.textContent = kind === 'ride' ? 'REQUEST A RIDE' : 'REQUEST DELIVERY'; }
       }
     });
+
+    syncModeUI();
+    ensureMap();
+    await autoPickup();
+    renderRiders();
+    setInterval(renderRiders, 15000);
   }
 
   async function ride(ctx, session) {
@@ -719,8 +1070,8 @@
       '<div class="page uber-page booking-page">' +
         '<div class="page-head"><a href="#/services" class="back-link">' + ICONS.back + ' Services</a><h1 class="booking-title">Calculate price</h1><p class="muted">Use your location and destination to get an estimate.</p></div>' +
         '<div class="card booking-card">' +
-          '<div class="location-tools"><button type="button" class="btn btn--primary btn--small" id="pc-use-location">Use my location</button><small id="pc-location-status" class="muted">' + (saved ? 'Location ready.' : 'Location needed for estimate.') + '</small></div>' +
-          '<label class="field"><span>Destination</span><select class="input" id="pc-destination"><option value="">Select destination</option>' + dests.map(function(d){ return '<option value="'+ui.esc(d.id)+'">'+ui.esc(d.label)+'</option>'; }).join('') + '</select></label>' +
+          '<small id="pc-location-status" class="muted">' + (saved ? 'Using your saved location.' : 'Detecting your current location...') + '</small>' +
+          '<label class="field" style="margin-top:10px;"><span>Destination</span><select class="input" id="pc-destination"><option value="">Select destination</option>' + dests.map(function(d){ return '<option value="'+ui.esc(d.id)+'">'+ui.esc(d.label)+'</option>'; }).join('') + '</select></label>' +
           ui.field({ label: 'Or type destination name', name: 'pc_dest_text', placeholder: 'e.g. Lakeside Hotel', value: '' }) +
         '</div>' +
         '<div class="card booking-card"><div class="profile-card__head"><h3>Map</h3></div><div id="pc-map">' + mapEmbedHTML('My location', 'Your destination', saved, null) + '</div></div>' +
@@ -747,10 +1098,6 @@
       if (noteEl) noteEl.textContent = !currentLocation ? 'Allow location for a pickup-based estimate.' : (dest ? 'Estimate based on your pickup and destination.' : 'Choose a destination to calculate your trip.');
       try { localStorage.setItem('kbz_price_check_dest', JSON.stringify({destId: dest && dest.id, text:text})); } catch(e) {}
     }
-    document.getElementById('pc-use-location').addEventListener('click', async function(){
-      currentLocation = await captureLocation('pc-location-status');
-      refresh();
-    });
     document.getElementById('pc-destination').addEventListener('change', function(e){
       var dest = getDest();
       var t = document.querySelector('[name=pc_dest_text]');
@@ -760,6 +1107,13 @@
     var txt = document.querySelector('[name=pc_dest_text]');
     if (txt) txt.addEventListener('input', refresh);
     refresh();
+    (async function autoPc(){
+      if (currentLocation) return;
+      try {
+        var loc = await captureLocation('pc-location-status');
+        if (loc) { currentLocation = loc; refresh(); }
+      } catch(e) {}
+    })();
   }
 
 
@@ -847,7 +1201,7 @@
       '<div class="page product-detail-page">' +
         '<a href="#/shop" class="back-link">' + ICONS.back + ' Shop</a>' +
         '<div class="product-detail__media">' +
-          (p.image_url ? '<img src="' + ui.esc(p.image_url) + '" alt="">' :
+          ((productImage(p)) ? '<img src="' + ui.esc(productImage(p)) + '" alt="">' :
             '<span class="product-card__icon">' + productIcon(p) + '</span>') +
           (badges ? '<div class="product-card__badges">' + badges + '</div>' : '') +
         '</div>' +
@@ -874,7 +1228,7 @@
           '<div class="cart-layout">' +
             '<div class="cart-items">' + totals.items.map(function (item, idx) {
               return '<div class="cart-item">' +
-                '<div class="cart-item__img">' + (item.image_url ? '<img src="' + ui.esc(item.image_url) + '">' : '<span class="product-card__icon">' + ICONS.product + '</span>') + '</div>' +
+                '<div class="cart-item__img">' + ((item.image_url || PRODUCT_IMAGES[item.name]) ? '<img src="' + ui.esc(item.image_url || PRODUCT_IMAGES[item.name]) + '" alt="">' : '<span class="product-card__icon">' + ICONS.product + '</span>') + '</div>' +
                 '<div class="cart-item__info"><strong>' + ui.esc(item.name) + '</strong>' +
                   ui.sourceBadge(item) + (item.age_restricted ? ui.ageBadge() : '') +
                   '<span class="muted">' + (showProductPrices ? ui.money(item.price) + ' each' : 'Price on confirmation') + '</span></div>' +
@@ -1158,9 +1512,9 @@
     return '<a class="activity-card" href="#/orders/' + ui.esc(o.id) + '">' +
       '<span class="activity-card__icon">' + icon + '</span>' +
       '<span class="activity-card__main">' +
-        '<strong>' + ui.esc(o.kind === 'shop' ? (o.age_verified ? 'Shop order · 18+' : 'Shop order') : o.kind.charAt(0).toUpperCase() + o.kind.slice(1)) + '</strong>' +
-        '<small>' + ui.esc(o.dropoff_address || o.pickup_address || '—') + '</small>' +
-        '<small class="muted">' + ui.esc(day) + (time ? ' · ' + ui.esc(time) : '') + '</small>' +
+        '<strong>' + ui.esc(o.kind === 'shop' ? (o.age_verified ? 'Shop order (18+)' : 'Shop order') : o.kind.charAt(0).toUpperCase() + o.kind.slice(1)) + '</strong>' +
+        '<small>' + ui.esc(o.dropoff_address || o.pickup_address || 'No address') + '</small>' +
+        '<small class="muted">' + ui.esc(day) + (time ? ' ? ' + ui.esc(time) : '') + '</small>' +
       '</span>' +
       '<span class="activity-card__right">' + ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></span>' +
     '</a>';
@@ -1242,9 +1596,9 @@
     var joined = p.created_at ? new Date(p.created_at).getFullYear() : new Date().getFullYear();
     main().innerHTML =
       '<div class="page uber-page profile-page">' +
-        '<h1 class="uber-title">Profile</h1>' +
         '<div class="profile-hero">' +
           '<div class="profile-hero__meta">' +
+            '<p class="eyebrow">KABAZA ' + ui.esc((KBZ.app && KBZ.app.role && KBZ.app.role() === 'rider') ? 'Biker' : 'Customer') + '</p>' +
             '<h2>' + ui.esc(p.full_name || 'Customer') + '</h2>' +
             '<p>Joined ' + ui.esc(String(joined)) + '</p>' +
             ((p.usual_spot || p.city) ? '<p class="muted profile-hero__spot">' + ui.esc(p.usual_spot || p.city) + '</p>' : '') +
@@ -1259,27 +1613,11 @@
           '</label>' +
         '</div>' +
 
-        '<div class="quick-actions">' +
-          quickAction('Help', ICONS.location, "location.hash='#/activity'") +
-          quickAction('Wallet', ICONS.prices, "location.hash='#/prices'") +
-          quickAction('Activity', ICONS.activity, "location.hash='#/activity'") +
-          quickAction('Messages', ICONS.search, "window.location.href='tel:" + ui.esc(((window.KBZ_CONFIG || {}).supportPhone) || '+265999008305') + "'") +
-        '</div>' +
-
         '<div class="card profile-card">' +
           '<div class="settings-list">' +
             '<button class="settings-row" id="edit-profile-btn" type="button"><span class="settings-row__icon">' + profileIcon('profile') + '</span><span class="settings-row__body"><strong>Personal details</strong><small>Edit your info</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></button>' +
-            '<button class="settings-row" type="button" data-open-theme-picker="1"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 1 0 0 19c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h1.9A3.4 3.4 0 0 0 19.5 12 7.5 7.5 0 0 0 12 2.5Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span><span class="settings-row__body"><strong>Appearance</strong><small data-theme-name>' + ui.esc((KBZ.app && KBZ.app.themeName && KBZ.app.themeName((KBZ.app.getTheme && KBZ.app.getTheme()) || 'dark')) || 'Dark') + '</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></button>' +
+            '<button class="settings-row" type="button" data-open-theme-picker="1"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 1 0 0 19c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h1.9A3.4 3.4 0 0 0 19.5 12 7.5 7.5 0 0 0 12 2.5Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span><span class="settings-row__body"><strong>Appearance</strong><small data-theme-name>' + ui.esc((KBZ.app && KBZ.app.themeName && KBZ.app.themeName((KBZ.app.getTheme && KBZ.app.getTheme()) || 'dark')) || 'Dark Mode') + '</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></button>' +
             settingsRow('Privacy checkup', 'Control your data', '../privacy.html', 'privacy', true) +
-          '</div>' +
-        '</div>' +
-
-        '<div class="card profile-card">' +
-          '<div class="profile-card__head"><h3>More</h3></div>' +
-          '<div class="settings-list">' +
-            settingsRow('KABAZA Ride', 'Rides and pickups', '#/ride', 'ride') +
-            settingsRow('KABAZA Groceries', 'Everyday essentials and food', '#/shop/grocery', 'groceries') +
-            settingsRow('KABAZA Delivery', 'Send parcels and errands', '#/delivery', 'delivery') +
           '</div>' +
         '</div>' +
 
@@ -1289,7 +1627,6 @@
           '<button class="settings-row settings-row--danger" id="signout-btn" type="button"><span class="settings-row__icon">' + profileIcon('logout') + '</span><span>Sign out</span></button>' +
         '</div>' +
         '<p class="muted app-version">v' + ui.esc((window.KBZ_CONFIG||{}).version||'1.0.0') + '</p>' +
-
 
       '</div>';
 

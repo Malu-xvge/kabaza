@@ -19,6 +19,11 @@
     paymentApiBase: 'https://kabaza-payments.onrender.com',
     paymentsEnabled: true,
 
+    // Optional Google Maps browser key for Places/Maps JavaScript APIs.
+    // Restrict this key to your app/web origins in Google Cloud Console.
+    // Leave empty to use the built-in fallback (OpenStreetMap search + map embed).
+    googleMapsApiKey: '',
+
     // Demo role used when Supabase is not configured. Change in the login screen.
     demoRole: 'customer',
 
@@ -38,6 +43,6 @@
 
     supportPhone: '+265 999 008 305',
     alcoholMinAge: 18,
-    version: '1.0.2'
+    version: '1.0.3'
   };
 })();

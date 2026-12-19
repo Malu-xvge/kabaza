@@ -59,13 +59,16 @@
   }
 
   var THEMES = [
-    { id: 'dark', name: 'Dark' },
-    { id: 'light', name: 'Light' },
+    { id: 'light', name: 'Light Mode' },
+    { id: 'dark', name: 'Dark Mode' },
     { id: 'lakefront', name: 'Lakefront' },
-    { id: 'citynight', name: 'City Night' }
+    { id: 'blantyre', name: 'Blantyre City' },
+    { id: 'lilongwe', name: 'Lilongwe City' }
   ];
 
+  // Old City Night preference now maps to Blantyre City so saved choices keep working.
   function normalizeTheme(id) {
+    if (id === 'citynight') return 'blantyre';
     for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return id;
     return 'dark';
   }
@@ -78,7 +81,7 @@
     var theme = normalizeTheme(id);
     document.documentElement.setAttribute('data-theme', theme);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#F7F7F7' : (theme === 'lakefront' ? '#18324A' : (theme === 'citynight' ? '#120F0A' : '#121212')));
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#F7F7F7' : (theme === 'lakefront' ? '#18324A' : (theme === 'blantyre' ? '#17120B' : (theme === 'lilongwe' ? '#101A24' : '#121212'))));
     if (persist) {
       try { localStorage.setItem('kbz_theme', theme); } catch (e) {}
     }
@@ -97,7 +100,7 @@
       return '<button type="button" class="theme-option' + (t.id === current ? ' is-active' : '') + '" data-theme-id="' + t.id + '">' +
         '<span class="theme-option__swatch theme-option__swatch--' + t.id + '"><span class="theme-option__swatch-ui"></span></span>' +
         '<span class="theme-option__name">' + t.name + '</span>' +
-        '<span class="theme-option__check">' + (t.id === current ? '?' : '') + '</span>' +
+        '<span class="theme-option__check">' + (t.id === current ? '✓' : '') + '</span>' +
       '</button>';
     }).join('') + '</div>';
     return ui.modal('Appearance', body, '<button class="btn btn--ghost" data-close>Close</button>').then(function (action) {
@@ -605,7 +608,13 @@
 
       db.subscribe('orders', function () {
         var p = String(location.hash || '');
-        if (p.indexOf('orders') > -1 || p.indexOf('rider') > -1 || p.indexOf('admin') > -1) {
+        if (p.indexOf('orders') > -1 || p.indexOf('activity') > -1 || p.indexOf('rider') > -1 || p.indexOf('admin') > -1) {
+          router.resolve();
+        }
+      });
+      db.subscribe('order_events', function () {
+        var p = String(location.hash || '');
+        if (p.indexOf('orders') > -1 || p.indexOf('activity') > -1 || p.indexOf('rider') > -1 || p.indexOf('admin') > -1) {
           router.resolve();
         }
       });

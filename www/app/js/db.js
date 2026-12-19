@@ -226,6 +226,7 @@
       try { fn(); } catch (e) { console.error('listener error', e); }
     });
   }
+  function emitAll() { ['orders','order_events','riders','payments','products'].forEach(emit); }
 
   function delay(v) {
     return new Promise(function (resolve) { setTimeout(function () { resolve(v); }, 60); });
@@ -500,7 +501,7 @@
   async function saveAvatar(file, userId) {
     if (!file) throw new Error('No file selected');
     // Demo/local mode: store as data URL so it works offline and in demo.
-    if (demoMode() || !isLive()) {
+    if (demoMode() || !client) {
       var dataUrl = await new Promise(function(resolve, reject){
         var reader = new FileReader();
         reader.onload = function(){ resolve(String(reader.result||'')); };
@@ -819,6 +820,11 @@
     return unwrap(await needSb().from('riders').select('*').order('created_at', { ascending: false }));
   }
 
+  async function listAvailableRiders() {
+    if (demoMode()) return readDemo().riders.filter(function (r) { return r && r.is_online && r.is_approved && typeof r.lat === 'number' && typeof r.lng === 'number'; });
+    return unwrap(await needSb().from('riders').select('id,profile_id,vehicle_type,plate_number,lat,lng,heading,is_online,is_approved,rating').eq('is_online', true).eq('is_approved', true));
+  }
+
   async function getRider(id) {
     if (demoMode()) return readDemo().riders.filter(function (r) { return r.id === id; })[0] || null;
     return unwrap(await needSb().from('riders').select('*').eq('id', id).maybeSingle());
@@ -883,7 +889,12 @@
         return Object.assign({ order_id: created.id }, item);
       }));
     }
-    await addOrderEvent(created.id, { status: 'pending', note: 'Order placed' });
+    try {
+      await addOrderEvent(created.id, { status: 'pending', note: 'Order placed' });
+    } catch (e) {
+      // Order row is already created; event insert can be blocked by RLS in some deployments.
+      console.warn('[KABAZA] order event not recorded', e && e.message ? e.message : e);
+    }
     return created;
   }
 
@@ -1095,7 +1106,7 @@
     listZones: listZones, saveZone: saveZone,
     getSettings: getSettings, saveSetting: saveSetting,
     listFixedPrices: listFixedPrices, saveFixedPrice: saveFixedPrice, deleteFixedPrice: deleteFixedPrice,
-    listRiders: listRiders, getRider: getRider, getRiderForProfile: getRiderForProfile,
+    listRiders: listRiders, listAvailableRiders: listAvailableRiders, getRider: getRider, getRiderForProfile: getRiderForProfile,
     saveRider: saveRider, updateRider: updateRider,
     createOrder: createOrder, getOrder: getOrder, listOrders: listOrders, updateOrder: updateOrder,
     listOrderItems: listOrderItems, addOrderEvent: addOrderEvent, listOrderEvents: listOrderEvents,
