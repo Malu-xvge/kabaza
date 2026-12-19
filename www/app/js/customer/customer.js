@@ -902,18 +902,18 @@
       btn.addEventListener('click', function(){ mapMode = btn.getAttribute('data-map-mode'); syncModeUI(); renderMap(); if (mapMode==='radius') computeAndRender(); });
     });
 
-    // Auto-capture pickup GPS (no button) with permission.
-    async function autoPickup() {
-      if (pickupPoint && pickupInput() && pickupInput().value) { return; }
+    // Auto-capture pickup GPS with permission (and keep manual "Use my location" button).
+    async function autoPickup(manual) {
+      if (!manual && pickupPoint && pickupInput() && pickupInput().value) { return; }
       if (!navigator.geolocation) { setStatus('Location unavailable. Enter pickup manually or use map.'); return; }
-      setStatus('Detecting your current location...');
+      setStatus(manual ? 'Getting your current location...' : 'Detecting your current location...');
       try {
-        var pos = await new Promise(function(resolve, reject){ navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy:true, timeout:12000, maximumAge:300000 }); });
+        var pos = await new Promise(function(resolve, reject){ navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy:true, timeout:12000, maximumAge:manual ? 0 : 300000 }); });
         currentLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Current location', accuracy: pos.coords.accuracy, savedAt: new Date().toISOString() };
         saveLocation(currentLocation);
         var rev = await reverseGeocode(currentLocation.lat, currentLocation.lng);
         pickupPoint = { lat: currentLocation.lat, lng: currentLocation.lng, label: (rev && rev.label) || 'Current location', address: (rev && rev.address) || 'Current location' };
-        if (pickupInput() && !pickupInput().value) pickupInput().value = pickupPoint.label;
+        if (pickupInput()) pickupInput().value = pickupPoint.label;
         setStatus('Pickup set from your current location.');
       } catch (e) {
         setStatus('Could not get GPS automatically. Enter pickup manually or use Set location on map.');
@@ -924,6 +924,8 @@
     // Map picker (real)
     var mapPickBtn = document.getElementById('pick-on-map');
     if (mapPickBtn) mapPickBtn.addEventListener('click', function(){ openMapPicker(); });
+    var useMyLocationBtn = document.getElementById('use-my-location');
+    if (useMyLocationBtn) useMyLocationBtn.addEventListener('click', function(){ autoPickup(true); });
 
     function openMapPicker() {
       var existing = document.querySelector('.map-picker'); if (existing) existing.remove();
@@ -1106,6 +1108,10 @@
     });
     var txt = document.querySelector('[name=pc_dest_text]');
     if (txt) txt.addEventListener('input', refresh);
+    var pcUse = document.getElementById('pc-use-my-location');
+    if (pcUse) pcUse.addEventListener('click', async function(){
+      try { var loc = await captureLocation('pc-location-status'); if (loc) { currentLocation = loc; refresh(); } } catch(e) {}
+    });
     refresh();
     (async function autoPc(){
       if (currentLocation) return;

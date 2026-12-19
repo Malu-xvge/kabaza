@@ -679,6 +679,15 @@ create policy order_events_insert_admin on public.order_events
 -- Riders post location/status events only on jobs assigned to them.
 create policy order_events_insert_rider on public.order_events
   for insert to authenticated with check (public.is_order_rider(order_id));
+
+-- Customers can append their own order events (e.g. initial "Order placed").
+create policy order_events_insert_customer on public.order_events
+  for insert to authenticated with check (
+    exists (
+      select 1 from public.orders o
+      where o.id = order_id and o.customer_id = auth.uid()
+    )
+  );
 create policy order_events_update_admin on public.order_events
   for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy order_events_delete_admin on public.order_events
