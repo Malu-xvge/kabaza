@@ -11,12 +11,11 @@
   var AGE_KEY = 'kbz_age_verified';
   var LOCATION_KEY = 'kbz_last_location';
 
-  var ICONS = {
-    ride: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M5.5 17l2-6h4l2 3h3l-1 3"/><path d="M7.5 11l1.5-3h3"/><path d="M11.5 14h3"/><path d="M9 8h2"/></svg>',
-    delivery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7v-5z"/><circle cx="8" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg>',
-    food: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7M10 3v7M4 3v4a3 3 0 0 0 6 0V3M17 3v18"/><path d="M17 3a3 3 0 0 1 3 3v4h-3"/></svg>',
-    groceries: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V6a6 6 0 1 1 12 0v2"/><path d="M3 8h18l-1 13H4L3 8z"/></svg>',
-    drinks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12l-2 16H8L6 4z"/><path d="M8 9h8"/></svg>',
+    var ICONS = {
+    ride: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.85 7h10.29l1.08 3.11H5.77L6.85 7zM19 17H5v-5h14v5z"/><circle cx="7.5" cy="14.5" r="1.5"/><circle cx="16.5" cy="14.5" r="1.5"/></svg>',
+    delivery: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5S5.17 15.5 6 15.5s1.5.67 1.5 1.5S6.83 18.5 6 18.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>',
+    food: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>',
+    groceries: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm6 16H6V8h2v2c0 .55.45 1 1 1s1-.45 1-1V8h4v2c0 .55.45 1 1 1s1-.45 1-1V8h2v12z"/></svg>',
     cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/><path d="M3 4h2l2.5 11h10L20 7H6"/></svg>',
     activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
     product: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3"/><path d="M9 12h6"/></svg>',
@@ -164,25 +163,11 @@
     return ICONS.product;
   }
 
-  var PRODUCT_IMAGES = {
-    'Chibuku Shake Shake 500ml': 'assets/img/product-chibuku.webp',
-    'Carlsberg Lager 330ml': 'assets/img/product-lager.webp',
-    'Castle Lager 330ml': 'assets/img/product-lager.webp',
-    'Mosi Lager 330ml': 'assets/img/product-lager.webp',
-    'PremiumPremium Gin 750ml': 'assets/img/product-gin.webp',
-    'Redds Apple Cider 330ml': 'assets/img/product-cider.webp',
-    'Savanna Dry 330ml': 'assets/img/product-cider.webp',
-    'Chicken Curry & Rice': 'assets/img/product-curry.webp',
-    'Nsima & Chicken Plate': 'assets/img/product-nsima.webp',
-    'Nsima & Fish Plate': 'assets/img/product-nsima.webp',
-    'Kapenta (dried) 250g': 'assets/img/product-kapenta.webp',
-    'Mineral Water 500ml': 'assets/img/product-water.webp',
-    'Coca-Cola 500ml': 'assets/img/product-cider.webp'
-  };
+  var PRODUCT_IMAGES = {};
 
   function productImage(p) {
     if (p && p.image_url) return p.image_url;
-    return (p && PRODUCT_IMAGES[p.name]) || '';
+    return '';
   }
 
   function productCard(p, opts) {
@@ -191,7 +176,6 @@
     var img = productImage(p);
     var badges = '';
     if (p.age_restricted) badges += '<span class="age-badge">18+</span>';
-    if (p.is_featured) badges += '<span class="tag">Best seller</span>';
     return '<article class="product-card">' +
       '<a class="product-card__link" href="#/product/' + ui.esc(p.id) + '" aria-label="' + ui.esc(p.name) + ' details">' +
         '<div class="product-card__img">' +
@@ -273,13 +257,7 @@
     return Boolean(KBZ.permissions && KBZ.permissions.alreadyPrompted && KBZ.permissions.alreadyPrompted());
   }
 
-  function featuredSection(products, showPrice) {
-    if (!products || !products.length) return '';
-    return '<h2 class="section-title">Best sellers</h2>' +
-      '<div class="carousel">' + products.slice(0, 10).map(function (p) {
-        return productCard(p, { showPrice: showPrice });
-      }).join('') + '</div>';
-  }
+  function featuredSection() { return ''; }
 
   // ------------------------------------------------------------------- home
   async function home(ctx, session) {
@@ -326,13 +304,12 @@
               '<button class="btn btn--small btn--ghost" id="home-allow-location" type="button">Allow</button>' +
             '</div>' : '') +
           (active ? activeOrderCard(active) : '') +
-          '<h2 class="section-title">For you</h2>' +
+          '<h2 class="section-title">Services</h2>' +
           '<div class="home-tiles">' +
             homeTile('ride', 'Ride', ICONS.ride) +
             homeTile('delivery', 'Delivery', ICONS.delivery) +
             homeTile('shop/grocery', 'Groceries', ICONS.groceries) +
           '</div>' +
-          featuredSection(state.featured, showProductPrices) +
         '</div>';
 
       var searchBtn = document.getElementById('home-search');
@@ -349,22 +326,17 @@
       renderFloatingCart();
     }
 
-    var state = {
-      orders: [], settings: settings, fixedPrices: fixedPrices,
-      featured: cachedProducts.filter(function (p) { return p.is_featured; })
-    };
+    var state = { orders: [], settings: settings, fixedPrices: fixedPrices };
     renderHome(state);
 
     Promise.all([
       db.listOrders({ customerId: session.user.id }).catch(function () { return []; }),
       db.getSettings().catch(function () { return settings || {}; }),
-      db.listFixedPrices().catch(function () { return fixedPrices || []; }),
-      db.listFeaturedProducts(10).catch(function () { return []; })
+      db.listFixedPrices().catch(function () { return fixedPrices || []; })
     ]).then(function (res) {
       state.orders = res[0] || [];
       state.settings = res[1] || settings || {};
       state.fixedPrices = (res[2] && res[2].length ? res[2] : (pricing.DEFAULT_ROUTES || fixedPrices || []));
-      state.featured = res[3] || [];
       try { localStorage.setItem('kbz_cache_settings', JSON.stringify(state.settings)); } catch (e) {}
       try { localStorage.setItem('kbz_cache_fixed_prices', JSON.stringify(state.fixedPrices)); } catch (e) {}
       renderHome(state);
@@ -883,8 +855,8 @@
           '<h2>' + ui.esc((destPoint && destPoint.label) || 'Destination') + '</h2>' +
           '<p class="muted">' + ui.esc((pickupPoint && pickupPoint.label) || 'Pickup') + ' ? ' + ui.esc((destPoint && destPoint.label) || 'Destination') + '</p>' +
           '<p class="muted" id="route-screen-note">' + (calc && calc.usedRoad ? ('Road distance: ' + Number(calc.distanceKm||0).toFixed(1) + ' km') : 'Estimated route') + '</p>' +
-          '<div class="booking-fare-inline" style="margin-top:10px;"><span class="booking-fare-inline__label">Estimated fare</span><strong class="booking-fare-inline__value">' + (showPrice ? ((calc && calc.fare)>0 ? ui.money(calc.fare) : 'Select destination') : 'Call / negotiate') + '</strong><small class="muted">Fare uses actual route distance and current pricing settings.</small></div>' +
-          '<button type="button" class="cta-black" id="route-request-btn" style="margin-top:14px;">' + (kind === 'ride' ? 'REQUEST A RIDE' : 'REQUEST DELIVERY') + '</button>' +
+          '<div class="booking-fare-inline field--spaced"><span class="booking-fare-inline__label">Estimated fare</span><strong class="booking-fare-inline__value">' + (showPrice ? ((calc && calc.fare)>0 ? ui.money(calc.fare) : 'Select destination') : 'Call / negotiate') + '</strong><small class="muted">Fare uses actual route distance and current pricing settings.</small></div>' +
+          '<button type="button" class="cta-black field--spaced" id="route-request-btn">' + (kind === 'ride' ? 'REQUEST A RIDE' : 'REQUEST DELIVERY') + '</button>' +
         '</div></div>');
       document.body.appendChild(overlay);
       if (window.L) {
@@ -1045,7 +1017,7 @@
       var overlay = ui.el('<div class="map-picker" role="dialog" aria-modal="true">' +
         '<div class="map-picker__canvas" id="picker-map"></div>' +
         '<button type="button" class="map-picker__back" data-picker-close aria-label="Back">' + ICONS.back + '</button>' +
-        '<span class="map-picker__pin">' + ICONS.pin + '</span>' +
+        '<div class="map-picker__pin" aria-hidden="true"><span class="map-picker__pin-dot"></span><span class="map-picker__pin-stem"></span></div>' +
         '<button type="button" class="map-picker__locate" id="picker-locate" aria-label="Locate me">' + ICONS.locate + '</button>' +
         '<div class="map-picker__sheet">' +
           '<div class="sheet-handle"></div>' +
@@ -1053,9 +1025,9 @@
           '<h2>Move the map to choose</h2>' +
           '<p class="muted" id="picker-status">Drag the map so the pin points to your pickup or destination.</p>' +
           '<label class="field"><span>Selected location</span><input class="input" id="picker-address" value="' + ui.esc((pickupPoint && pickupPoint.label) || '') + '"></label>' +
-          '<div class="row" style="gap:8px;margin-top:10px;">' +
-            '<button type="button" class="btn btn--ghost" id="picker-use-pickup" style="flex:1">Use as pickup</button>' +
-            '<button type="button" class="btn btn--primary" id="picker-use-dest" style="flex:1">Use as destination</button>' +
+          '<div class="map-picker__actions">' +
+            '<button type="button" class="btn btn--ghost" id="picker-use-pickup">Use as pickup</button>' +
+            '<button type="button" class="btn btn--primary" id="picker-use-dest">Use as destination</button>' +
           '</div>' +
         '</div></div>');
       document.body.appendChild(overlay);
@@ -1183,10 +1155,10 @@
     var saved = readSavedLocation();
     main().innerHTML =
       '<div class="page uber-page booking-page">' +
-        '<div class="page-head"><a href="#/services" class="back-link">' + ICONS.back + ' Services</a><h1 class="booking-title">Calculate price</h1><p class="muted">Use your location and destination to get an estimate.</p></div>' +
+        '<div class="page-head"><a href="#/services" class="back-link">' + ICONS.back + ' Services</a><h1 class="booking-title">Calculate price</h1></div>' +
         '<div class="card booking-card">' +
           '<small id="pc-location-status" class="muted">' + (saved ? 'Using your saved location.' : 'Detecting your current location...') + '</small>' +
-          '<label class="field" style="margin-top:10px;"><span>Destination</span><select class="input" id="pc-destination"><option value="">Select destination</option>' + dests.map(function(d){ return '<option value="'+ui.esc(d.id)+'">'+ui.esc(d.label)+'</option>'; }).join('') + '</select></label>' +
+          '<label class="field field--spaced"><span>Destination</span><select class="input" id="pc-destination"><option value="">Select destination</option>' + dests.map(function(d){ return '<option value="'+ui.esc(d.id)+'">'+ui.esc(d.label)+'</option>'; }).join('') + '</select></label>' +
           ui.field({ label: 'Or type destination name', name: 'pc_dest_text', placeholder: 'e.g. Lakeside Hotel', value: '' }) +
         '</div>' +
         '<div class="card booking-card"><div class="profile-card__head"><h3>Map</h3></div><div id="pc-map">' + mapEmbedHTML('My location', 'Your destination', saved, null) + '</div></div>' +
@@ -1260,13 +1232,12 @@
     } else {
       products = await db.listProducts({ categorySlug: slug || undefined, q: query || undefined, activeOnly: true });
     }
-    var featured = await db.listFeaturedProducts(10).catch(function () { return []; });
 
     main().innerHTML =
       '<div class="page page--shop uber-page">' +
         '<div class="shop-head">' +
           '<div><a href="#/services" class="back-link">' + ICONS.back + ' Services</a><p class="eyebrow">KABAZA store</p><h1>' + (activeCat ? ui.esc(activeCat.name) : 'Shopping') + '</h1>' +
-          '<p class="muted">Choose a category or search for what you need.</p></div>' +
+          '</div>' +
           '<a href="#/cart" class="cart-link">Cart <span class="cart-badge" id="cart-badge">' + cartCount() + '</span></a>' +
         '</div>' +
         '<div class="search-bar search-bar--shop"><input class="input" id="product-search" placeholder="Search groceries, food, drinks..." value="' + ui.esc(query) + '">' +
@@ -1277,7 +1248,6 @@
             return chip('#/shop/' + ui.esc(c.slug), ui.esc(c.name), slug === c.slug);
           }).join('') +
         '</div>' +
-        featuredSection(featured, showProductPrices) +
         (!showProductPrices ? '<div class="notice notice--warn"><strong>Product prices hidden.</strong> You can still browse and order. <a href="#/prices">View fixed price list</a></div>' : '') +
         '<div class="product-grid" id="product-grid">' +
           (products.length ? products.map(function(p){ return productCard(p, { showPrice: showProductPrices }); }).join('') : ui.empty('Nothing found', 'Try another category or search.')) +
@@ -1315,9 +1285,15 @@
     }
     var settings = await db.getSettings().catch(function () { return {}; });
     var showPrice = pricing.productPricesVisible(settings);
+    var vendor = null;
+    if (p.vendor_id && db.listVendors) {
+      try {
+        var vendors = await db.listVendors();
+        vendor = (vendors || []).filter(function (v) { return v.id === p.vendor_id; })[0] || null;
+      } catch (e) { vendor = null; }
+    }
     var badges = '';
     if (p.age_restricted) badges += '<span class="age-badge">18+</span>';
-    if (p.is_featured) badges += '<span class="tag">Best seller</span>';
 
     main().innerHTML =
       '<div class="page product-detail-page">' +
@@ -1329,6 +1305,11 @@
         '</div>' +
         '<h1>' + ui.esc(p.name) + '</h1>' +
         '<p class="product-card__source">' + ui.esc(p.source_label || (p.source === 'partner' ? 'Partner shop' : 'KABAZA')) + '</p>' +
+        ((vendor && (vendor.logo_url || vendor.name)) ?
+          '<div class="vendor-chip">' +
+            (vendor.logo_url ? '<img class="vendor-chip__img" src="' + ui.esc(vendor.logo_url) + '" alt="">' : '<span class="vendor-chip__img vendor-chip__img--empty"></span>') +
+            '<span class="vendor-chip__name">' + ui.esc(vendor.name || 'Vendor') + '</span>' +
+          '</div>' : '') +
         '<p class="product-detail__price">' + (showPrice ? ui.money(p.price) : 'Call / negotiate') + '</p>' +
         (p.description ? '<p class="muted">' + ui.esc(p.description) + '</p>' : '') +
         (!showPrice ? '<div class="notice notice--warn">Prices are hidden right now. Confirm the total before delivery.</div>' : '') +
@@ -1350,7 +1331,7 @@
           '<div class="cart-layout">' +
             '<div class="cart-items">' + totals.items.map(function (item, idx) {
               return '<div class="cart-item">' +
-                '<div class="cart-item__img">' + ((item.image_url || PRODUCT_IMAGES[item.name]) ? '<img src="' + ui.esc(item.image_url || PRODUCT_IMAGES[item.name]) + '" alt="">' : '<span class="product-card__icon">' + ICONS.product + '</span>') + '</div>' +
+                '<div class="cart-item__img">' + (item.image_url ? '<img src="' + ui.esc(item.image_url) + '" alt="">' : '<span class="product-card__icon">' + ICONS.product + '</span>') + '</div>' +
                 '<div class="cart-item__info"><strong>' + ui.esc(item.name) + '</strong>' +
                   ui.sourceBadge(item) + (item.age_restricted ? ui.ageBadge() : '') +
                   '<span class="muted">' + (showProductPrices ? ui.money(item.price) + ' each' : 'Price on confirmation') + '</span></div>' +

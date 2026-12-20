@@ -64,7 +64,7 @@
     });
     var partnerCount = products.filter(function (p) { return p.source === 'partner'; }).length;
 
-    main().innerHTML = page('Dashboard', 'Overview of everything happening on KABAZA.',
+    main().innerHTML = page('Dashboard', '',
       '<a class="btn btn--primary" href="#/admin/products">+ Add product</a>',
       '<div class="kpi-grid">' +
         '<div class="kpi"><span>Orders today</span><strong>' + today.length + '</strong><small>' + activeOrders.length + ' active now</small></div>' +
@@ -78,7 +78,7 @@
 
       '<div class="dash-columns">' +
         '<div>' + ui.section('Recent orders', 'Latest customer activity', '<a class="link-arrow" href="#/admin/orders">All orders →</a>') +
-          '<div class="compact-list">' + orders.slice(0, 6).map(function (o) {
+          '<div class="compact-list">' + orders.slice(0, 5).map(function (o) {
             return '<a class="compact-row" href="#/orders/' + ui.esc(o.id) + '">' +
               '<span><strong>' + ui.esc(o.kind) + '</strong><br><small class="muted">' + ui.esc(o.dropoff_address || '—') + '</small></span>' +
               ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></a>';
@@ -110,7 +110,7 @@
     var vendors = await db.listVendors();
     var filter = ctx.query.filter || 'all';
 
-    main().innerHTML = page('Products', 'Manage catalog, stock and where each item comes from.',
+    main().innerHTML = page('Products', '',
       '<button class="btn btn--primary" id="add-product">+ Add product</button>',
       '<div class="toolbar">' +
         '<input class="input" id="product-filter-text" placeholder="Search products…">' +
@@ -157,18 +157,7 @@
         ui.toast('Product updated', 'success');
         products(ctx, session);
       });
-      ui.on(tableEl, 'click', '[data-feature-product]', async function (e, btn) {
-        var p = products.filter(function (x) { return x.id === btn.getAttribute('data-feature-product'); })[0];
-        if (!p) return;
-        if (db.featuredColumnAvailable && !(await db.featuredColumnAvailable()) && !p.is_featured) {
-          ui.toast('Best sellers are unavailable until the database migration is applied.', 'error');
-          return;
-        }
-        var next = !p.is_featured;
-        await db.saveProduct(Object.assign({}, p, { is_featured: next, featured_rank: next ? (p.featured_rank || 99) : p.featured_rank }));
-        ui.toast(next ? 'Marked as best seller' : 'Removed from best sellers', 'success');
-        products(ctx, session);
-      });
+
       ui.on(tableEl, 'click', '[data-delete-product]', async function (e, btn) {
         var id = btn.getAttribute('data-delete-product');
         if (await ui.confirm('Delete product?', 'This cannot be undone.', 'Delete')) {
@@ -192,19 +181,18 @@
   }
 
   function productsTable(list, categories, filter) {
-    return table(['Product', 'Category', 'Source', 'Price', 'Stock', 'Status', 'Best seller', 'Actions'],
+    return table(['Product', 'Category', 'Source', 'Price', 'Stock', 'Status', 'Actions'],
       list.map(function (p) {
         var cat = categories.filter(function (c) { return c.id === p.category_id; })[0];
         var featured = Boolean(p.is_featured);
         return '<tr>' +
           '<td><strong>' + ui.esc(p.name) + '</strong><br><small class="muted">' + ui.esc(p.sku || '') + '</small>' +
-            (p.age_restricted ? ' ' + ui.ageBadge() : '') + (featured ? ' <span class="pill pill--neutral">Best seller</span>' : '') + '</td>' +
+            (p.age_restricted ? ' ' + ui.ageBadge() : '') + '</td>' +
           '<td>' + ui.esc(cat ? cat.name : '—') + '</td>' +
           '<td>' + ui.sourceBadge(p) + '</td>' +
           '<td>' + ui.money(p.price) + '</td>' +
           '<td>' + (p.source === 'kabaza' ? '<span class="' + (Number(p.stock_qty) < 10 ? 'danger-text' : '') + '">' + Number(p.stock_qty) + '</span>' : '—') + '</td>' +
           '<td>' + ui.statusPill(p.is_active ? 'online' : 'offline') + '</td>' +
-          '<td><button class="icon-btn' + (featured ? ' is-on' : '') + '" data-feature-product="' + ui.esc(p.id) + '" title="' + (featured ? 'Remove from best sellers' : 'Make best seller') + '" aria-label="' + (featured ? 'Remove from best sellers' : 'Make best seller') + '">' + ICONS.star + '</button></td>' +
           '<td class="actions-cell">' +
             '<button class="icon-btn" data-edit-product="' + ui.esc(p.id) + '" title="Edit">' + ICONS.edit + '</button>' +
             '<button class="icon-btn" data-toggle-product="' + ui.esc(p.id) + '" title="Activate / deactivate">' + ICONS.power + '</button>' +
@@ -213,6 +201,57 @@
       }), 'No products found');
   }
 
+
+  function imagePickerField(name, label, value, opts) {
+    opts = opts || {};
+    var url = String(value || '');
+    var aspect = opts.aspect || '1 / 1';
+    var hint = opts.hint || 'Upload a photo. The framed area shows what customers will see.';
+    return '<div class="field image-picker" data-image-picker>' +
+      '<span class="field__label">' + ui.esc(label) + '</span>' +
+      '<div class="image-picker__frame" style="aspect-ratio:' + ui.esc(aspect) + ';">' +
+        (url
+          ? '<img class="image-picker__img" data-image-preview src="' + ui.esc(url) + '" alt="">' 
+          : '<div class="image-picker__empty" data-image-preview-empty>Upload image</div><img class="image-picker__img" data-image-preview alt="" style="display:none">') +
+      '</div>' +
+      '<div class="image-picker__controls">' +
+        '<input type="file" accept="image/*" class="input image-picker__file" data-image-file>' +
+        '<input type="hidden" name="' + ui.esc(name) + '" value="' + ui.esc(url) + '" data-image-value>' +
+        '<button type="button" class="btn btn--ghost btn--small" data-image-clear' + (url ? '' : ' style="display:none"') + '>Remove</button>' +
+      '</div>' +
+      '<small class="muted">' + ui.esc(hint) + '</small>' +
+    '</div>';
+  }
+
+  function wireImagePickers(root, folder) {
+    (root || document).querySelectorAll('[data-image-picker]').forEach(function (wrap) {
+      var file = wrap.querySelector('[data-image-file]');
+      var value = wrap.querySelector('[data-image-value]');
+      var img = wrap.querySelector('[data-image-preview]');
+      var empty = wrap.querySelector('[data-image-preview-empty]');
+      var clear = wrap.querySelector('[data-image-clear]');
+      function show(url) {
+        if (img) { img.src = url || ''; img.style.display = url ? 'block' : 'none'; }
+        if (empty) empty.style.display = url ? 'none' : 'grid';
+        if (clear) clear.style.display = url ? '' : 'none';
+        if (value) value.value = url || '';
+      }
+      if (file) file.addEventListener('change', async function () {
+        var f = file.files && file.files[0];
+        if (!f) return;
+        try {
+          ui.toast('Uploading image...', 'info');
+          var url = await db.uploadImage(f, { folder: folder || 'uploads', name: (folder || 'image') });
+          show(url);
+          ui.toast('Image ready', 'success');
+        } catch (err) {
+          ui.toast((err && err.message) || 'Upload failed', 'error');
+        }
+        file.value = '';
+      });
+      if (clear) clear.addEventListener('click', function () { show(''); });
+    });
+  }
   async function productForm(product, categories, vendors, session) {
     var isEdit = Boolean(product && product.id);
     var html =
@@ -230,7 +269,7 @@
         ui.field('Stock quantity', 'stock_qty', { type: 'number', min: '0', step: '1', value: (product && product.stock_qty) || 0 }) +
       '</div>' +
       ui.field('Description', 'description', { type: 'textarea', value: product && product.description }) +
-      ui.field('Image URL (optional)', 'image_url', { value: product && product.image_url, placeholder: 'https://…' }) +
+      imagePickerField('image_url', 'Product photo', product && product.image_url, { aspect: '1 / 1', hint: 'Upload the product photo. The square frame shows how it will appear to customers.' }) +
       '<div class="form-grid">' +
         ui.field('SKU', 'sku', { value: product && product.sku }) +
         ui.field('Unit', 'unit', { value: (product && product.unit) || 'each' }) +
@@ -244,9 +283,7 @@
         placeholder: 'In KABAZA stock / Bought from a partner shop' }) +
       '<div class="check-row"><input type="checkbox" name="age_restricted" id="age-restricted"' +
         ((product && product.age_restricted) ? ' checked' : '') + '><label for="age-restricted">Age restricted (18+)</label></div>' +
-      '<div class="check-row"><input type="checkbox" name="is_featured" id="is-featured"' +
-        ((product && product.is_featured) ? ' checked' : '') + '><label for="is-featured">Best seller</label></div>' +
-      ui.field('Show order', 'featured_rank', { type: 'number', min: '1', step: '1', value: (product && product.featured_rank) || '' }) +
+
       '<div class="check-row"><input type="checkbox" name="is_active" id="is-active"' +
         ((!product || product.is_active) ? ' checked' : '') + '><label for="is-active">Active / visible to customers</label></div>';
 
@@ -274,16 +311,13 @@
         v.stock_qty = Number(v.stock_qty);
         v.age_restricted = ui.qs('[name="age_restricted"]', form).checked;
         v.is_active = ui.qs('[name="is_active"]', form).checked;
-        v.is_featured = ui.qs('[name="is_featured"]', form).checked;
-        v.featured_rank = v.featured_rank === '' ? null : Number(v.featured_rank);
+        v.is_featured = false;
+        v.featured_rank = null;
         if (!v.source_label) v.source_label = v.source === 'partner' ? 'Bought from a partner shop' : 'In KABAZA stock';
         var saved = Object.assign({}, product || {}, v);
         if (!saved.id) saved.id = db.uid('prod');
         try {
-          if (db.featuredColumnAvailable && !(await db.featuredColumnAvailable()) && v.is_featured) {
-            ui.toast('Best sellers are unavailable until the database migration is applied.', 'error');
-            return;
-          }
+          // featured UI removed; keep schema-compatible fields false
           await db.saveProduct(saved);
           await db.appendLedger({
             entity_type: 'product', entity_id: saved.id,
@@ -298,6 +332,7 @@
         }
       });
       document.body.appendChild(overlay);
+      wireImagePickers(overlay, 'products');
     });
   }
 
@@ -342,6 +377,7 @@
       '</div>' +
       ui.field('Address', 'address', { value: vendor && vendor.address }) +
       ui.field('Phone', 'phone', { value: vendor && vendor.phone }) +
+      imagePickerField('logo_url', 'Vendor photo/logo', vendor && vendor.logo_url, { aspect: '1 / 1', hint: 'Upload a vendor photo or logo. The framed area shows how it will appear.' }) +
       '<div class="check-row"><input type="checkbox" name="is_kabaza_owned" id="kabaza-owned"' +
         ((vendor && vendor.is_kabaza_owned) ? ' checked' : '') + '><label for="kabaza-owned">KABAZA-owned inventory</label></div>' +
       '<div class="check-row"><input type="checkbox" name="is_active" id="vendor-active"' +
@@ -372,6 +408,7 @@
         } catch (err) { ui.toast(err.message || 'Could not save', 'error'); }
       });
       document.body.appendChild(overlay);
+      wireImagePickers(overlay, 'vendors');
     });
   }
 
@@ -672,13 +709,65 @@
   }
 
   // ---------------------------------------------------------------- settings
+
+  function themeImageControls() {
+    var themes = (KBZ.app && KBZ.app.THEMES) || [];
+    return '<div class="theme-admin-grid">' + themes.map(function (t) {
+      var id = t.id;
+      var current = (KBZ.app && KBZ.app.getThemeBgOverride) ? KBZ.app.getThemeBgOverride(id) : '';
+      var preview = current ? 'url(\"' + ui.esc(current) + '\")' : 'none';
+      return '<div class="theme-admin-card" data-theme-admin="' + ui.esc(id) + '">' +
+        '<div class="theme-admin-card__head"><strong>' + ui.esc(t.name) + '</strong><small class="muted">' + ui.esc(id) + '</small></div>' +
+        '<div class="theme-admin-card__frame"><div class="theme-admin-card__preview" data-theme-preview style="background-image:' + preview + ';"></div><div class="theme-admin-card__overlay"><span>Background area</span></div></div>' +
+        '<div class="theme-admin-card__controls">' +
+          '<input type="file" accept="image/*" class="input" data-theme-bg-file="' + ui.esc(id) + '">' +
+          '<button type="button" class="btn btn--ghost btn--small" data-theme-bg-clear="' + ui.esc(id) + '">Remove</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  function wireThemeImageControls() {
+    var root = main();
+    root.querySelectorAll('[data-theme-bg-file]').forEach(function (input) {
+      input.addEventListener('change', async function () {
+        var id = input.getAttribute('data-theme-bg-file');
+        var file = input.files && input.files[0];
+        if (!file || !id) return;
+        try {
+          ui.toast('Uploading theme image...', 'info');
+          var url = await db.uploadImage(file, { folder: 'themes', name: id });
+          if (KBZ.app && KBZ.app.setThemeBgOverride) KBZ.app.setThemeBgOverride(id, url);
+          try { await db.saveSetting('theme_bg_' + id, url); } catch (e) { /* local override still applied */ }
+          if (KBZ.app && KBZ.app.getTheme && KBZ.app.getTheme() === id && KBZ.app.applyThemeBgOverride) KBZ.app.applyThemeBgOverride(id);
+          var card = root.querySelector('[data-theme-admin=\"' + id + '\"]');
+          var preview = card && card.querySelector('[data-theme-preview]');
+          if (preview) preview.style.backgroundImage = 'url(\"' + url + '\")';
+          ui.toast('Theme image saved', 'success');
+        } catch (err) { ui.toast(err.message || 'Upload failed', 'error'); }
+        input.value = '';
+      });
+    });
+    root.querySelectorAll('[data-theme-bg-clear]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var id = btn.getAttribute('data-theme-bg-clear');
+        if (!id) return;
+        if (KBZ.app && KBZ.app.setThemeBgOverride) KBZ.app.setThemeBgOverride(id, '');
+        if (KBZ.app && KBZ.app.getTheme && KBZ.app.getTheme() === id && KBZ.app.applyThemeBgOverride) KBZ.app.applyThemeBgOverride(id);
+        var card = root.querySelector('[data-theme-admin=\"' + id + '\"]');
+        var preview = card && card.querySelector('[data-theme-preview]');
+        if (preview) preview.style.backgroundImage = 'none';
+        ui.toast('Theme image removed', 'success');
+      });
+    });
+  }
   async function settings(ctx, session) {
     var settings = await db.getSettings();
     var fixedPrices = await db.listFixedPrices();
     var cfg = window.KBZ_CONFIG || {};
     var rideHidden = settings.hide_ride_prices === true || settings.hide_ride_prices === 'true' || cfg.ridePricesEnabled === false;
     var productHidden = settings.hide_product_prices === true || settings.hide_product_prices === 'true';
-    main().innerHTML = page('Settings & pricing', 'Control fares, fixed route prices, and what customers see.', '',
+    main().innerHTML = page('Settings', '', '',
       ui.card('<h3>Pricing controls</h3>' +
         '<p class="muted">Master code switch: <code>ridePricesEnabled</code> in <code>www/app/js/config.js</code> is currently <strong>' + (cfg.ridePricesEnabled === false ? 'OFF' : 'ON') + '</strong>. Set it to <code>false</code> to hide all ride prices everywhere in one line. Admin can still manage prices here.</p>' +
         '<form id="settings-form" class="form-grid">' +
@@ -702,7 +791,8 @@
         (fixedPrices.length ? '' : '<p class="muted">No fixed routes yet. Add the  routes you are using.</p>')) +
       ui.card('<h3>Payment service</h3>' +
         '<p class="muted">Payment API base: <code>' + ui.esc(cfg.paymentApiBase || 'not configured') + '</code></p>' +
-        '<p class="fineprint">Set PAYCHANGU_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY on the server — never in this app.</p>'));
+        '<p class="fineprint">Set PAYCHANGU_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY on the server - never in this app.</p>') +
+      ui.card('<h3>Theme background images</h3><p class="muted">Upload a photo for a theme background. The rectangular frame shows the area that will appear behind the app.</p>' + themeImageControls()));
 
     ui.qs('#settings-form').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -718,6 +808,7 @@
       settings(ctx, session);
     });
 
+    wireThemeImageControls();
     ui.qs('#add-fixed-route').addEventListener('click', function () { fixedRouteForm(null, ctx, session); });
     ui.on(main(), 'click', '[data-edit-route]', async function (e, btn) {
       var id = btn.getAttribute('data-edit-route');

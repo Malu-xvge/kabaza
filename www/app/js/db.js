@@ -498,41 +498,43 @@
     return unwrap(await needSb().from('profiles').select('*').eq('id', id).maybeSingle());
   }
 
-  async function saveAvatar(file, userId) {
+  function readFileAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(new Error('Could not read image')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Generic image upload used by avatars, product photos, vendor logos, and theme backgrounds.
+  // Returns a public URL (Supabase Storage) or a data URL (demo/offline fallback).
+  async function uploadImage(file, opts) {
     if (!file) throw new Error('No file selected');
-    // Demo/local mode: store as data URL so it works offline and in demo.
-    if (demoMode() || !client) {
-      var dataUrl = await new Promise(function(resolve, reject){
-        var reader = new FileReader();
-        reader.onload = function(){ resolve(String(reader.result||'')); };
-        reader.onerror = function(){ reject(new Error('Could not read image')); };
-        reader.readAsDataURL(file);
-      });
-      await updateProfile(userId, { avatar_url: dataUrl });
-      return dataUrl;
-    }
-    // Live Supabase storage (best effort)
+    opts = opts || {};
+    var folder = String(opts.folder || 'uploads').replace(/[^a-z0-9/_-]+/gi, '-');
+    var name = String(opts.name || 'image').replace(/[^a-z0-9/_-]+/gi, '-');
+    var bucket = String(opts.bucket || 'avatars');
+    if (demoMode() || !client) return readFileAsDataUrl(file);
     try {
-      var ext = (file.name || 'jpg').split('.').pop() || 'jpg';
-      var path = 'avatars/' + userId + '-' + Date.now() + '.' + ext;
-      var up = await needSb().storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
+      var ext = (file.name && file.name.split('.').pop()) || 'jpg';
+      var path = folder + '/' + name + '-' + Date.now() + '.' + ext;
+      var up = await needSb().storage.from(bucket).upload(path, file, { upsert: true, contentType: file.type || 'image/jpeg' });
       if (up.error) throw up.error;
-      var pub = needSb().storage.from('avatars').getPublicUrl(path);
+      var pub = needSb().storage.from(bucket).getPublicUrl(path);
       var url = (pub && pub.data && pub.data.publicUrl) || '';
       if (!url) throw new Error('No public URL');
-      await updateProfile(userId, { avatar_url: url });
       return url;
     } catch (e) {
-      // fallback to data URL
-      var dataUrl2 = await new Promise(function(resolve, reject){
-        var reader = new FileReader();
-        reader.onload = function(){ resolve(String(reader.result||'')); };
-        reader.onerror = function(){ reject(new Error('Could not read image')); };
-        reader.readAsDataURL(file);
-      });
-      await updateProfile(userId, { avatar_url: dataUrl2 });
-      return dataUrl2;
+      return readFileAsDataUrl(file);
     }
+  }
+
+  async function saveAvatar(file, userId) {
+    if (!file) throw new Error('No file selected');
+    var url = await uploadImage(file, { folder: (userId || 'user'), name: 'avatar', bucket: 'avatars' });
+    await updateProfile(userId, { avatar_url: url });
+    return url;
   }
 
   function profilePatchSafe(patch) {
@@ -1099,7 +1101,7 @@
     getSession: getSession, signIn: signIn, signUp: signUp, signOut: signOut,
     setSessionFromTokens: setSessionFromTokens,
     getProfile: getProfile, updateProfile: updateProfile, createProfile: createProfile, listUsers: listUsers,
-    listProducts: listProducts, listFeaturedProducts: listFeaturedProducts, featuredColumnAvailable: featuredColumnAvailable,
+    listProducts: listProducts, listFeaturedProducts: listFeaturedProducts, featuredColumnAvailable: featuredColumnAvailable, uploadImage: uploadImage,
     getProduct: getProduct, saveProduct: saveProduct, deleteProduct: deleteProduct,
     listCategories: listCategories,
     listVendors: listVendors, saveVendor: saveVendor, deleteVendor: deleteVendor,

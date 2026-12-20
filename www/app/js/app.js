@@ -77,9 +77,28 @@
     try { return normalizeTheme(localStorage.getItem('kbz_theme') || 'dark'); } catch (e) { return 'dark'; }
   }
 
+  function getThemeBgOverride(id) {
+    var theme = normalizeTheme(id);
+    try { return localStorage.getItem('kbz_theme_bg_' + theme) || ''; } catch (e) { return ''; }
+  }
+  function setThemeBgOverride(id, url) {
+    var theme = normalizeTheme(id);
+    try {
+      if (url) localStorage.setItem('kbz_theme_bg_' + theme, String(url));
+      else localStorage.removeItem('kbz_theme_bg_' + theme);
+    } catch (e) {}
+  }
+  function applyThemeBgOverride(id) {
+    var theme = normalizeTheme(id);
+    var url = getThemeBgOverride(theme);
+    var root = document.documentElement;
+    if (url) root.style.setProperty('--bg-image', 'url("' + String(url).replace(/"/g, '\\"') + '")');
+    else root.style.removeProperty('--bg-image');
+  }
   function applyTheme(id, persist) {
     var theme = normalizeTheme(id);
     document.documentElement.setAttribute('data-theme', theme);
+    applyThemeBgOverride(theme);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'light' ? '#F7F7F7' : (theme === 'lakefront' ? '#18324A' : (theme === 'blantyre' ? '#17120B' : (theme === 'lilongwe' ? '#101A24' : '#121212'))));
     if (persist) {
@@ -550,6 +569,15 @@
     if (booted) return;
     booted = true;
     applyTheme(getTheme(), false);
+    // Load admin-managed theme background images (best effort).
+    try {
+      var _themeSettings = await db.getSettings();
+      (THEMES || []).forEach(function (t) {
+        var v = _themeSettings && _themeSettings['theme_bg_' + t.id];
+        if (v) { try { localStorage.setItem('kbz_theme_bg_' + t.id, String(v)); } catch (e) {} }
+      });
+      applyThemeBgOverride(getTheme());
+    } catch (e) {}
     watchKeyboard();
     wireThemePicker(document);
     try {
@@ -639,11 +667,14 @@
     role: role,
     renderShell: renderShell,
     signOut: doSignOut,
-    isDemo: function () { return db.isDemo(); }
-  ,
+    isDemo: function () { return db.isDemo(); },
     getTheme: getTheme,
     applyTheme: applyTheme,
-    themeName: themeName
+    themeName: themeName,
+    getThemeBgOverride: getThemeBgOverride,
+    setThemeBgOverride: setThemeBgOverride,
+    applyThemeBgOverride: applyThemeBgOverride,
+    THEMES: THEMES
   };
 
   window.addEventListener('DOMContentLoaded', boot);

@@ -1,0 +1,149 @@
+/* KABAZA design tokens (single source of truth).
+   Every screen must read from these tokens. No hardcoded sizes/paddings/radii/font sizes elsewhere. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  /* colors */
+  --bg: #121212;
+  --bg-image: none;
+  --bg-overlay: none;
+  --surface: #1C1C1C;
+  --surface-2: #262626;
+  --surface-glass: #1C1C1C;
+  --border: #2A2A2A;
+  --text: #FFFFFF;
+  --text-2: #B8B8B8;
+  --text-3: #8A8A8A;
+  --primary: #FFFFFF;
+  --on-primary: #000000;
+  --accent: #3F8CFF;
+  --accent-soft: rgba(63,140,255,.14);
+  --success: #05A357;
+  --warning: #FFC043;
+  --warning-text: #000000;
+  --danger: #E11900;
+  --on-success: #FFFFFF;
+  --on-danger: #FFFFFF;
+  --overlay: rgba(0,0,0,.55);
+  --nav-shadow: none;
+  --glass-blur: 0px;
+
+  /* typography (single sans: Inter/system) */
+  --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --fs-title: 24px;      /* screen title / bold */
+  --fs-section: 18px;    /* section header / semibold */
+  --fs-body: 16px;       /* body / list item / regular */
+  --fs-secondary: 14px;  /* secondary text / regular muted */
+  --fs-stat: 22px;       /* stat number / bold */
+  --fs-label: 13px;      /* label / medium */
+  --fw-title: 700;
+  --fw-section: 600;
+  --fw-body: 400;
+  --fw-label: 500;
+
+  /* spacing */
+  --space-page-x: 16px;
+  --space-section: 20px;
+  --space-item: 10px;
+  --space-card: 12px;
+  --row-h: 52px;
+
+  /* shape */
+  --radius-card: 12px;
+  --radius-btn: 10px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+  --input-h: 44px;
+  --btn-h: 44px;
+  --icon: 22px;
+  --avatar: 56px;
+
+  /* layout */
+  --header-h: 56px;
+  --bottom-nav-h: 56px;
+  --sidebar-w: 240px;
+  --tap: 44px;
+
+  /* aliases (compat) */
+  --radius: var(--radius-card);
+  --radius-sm: var(--radius-input);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F7F7F7;
+  --bg-image: none;
+  --bg-overlay: none;
+  --surface: #FFFFFF;
+  --surface-2: #F0F0F0;
+  --surface-glass: #FFFFFF;
+  --border: #E4E4E4;
+  --text: #1A1A1A;
+  --text-2: #5A5A5A;
+  --text-3: #7A7A7A;
+  --primary: #111111;
+  --on-primary: #FFFFFF;
+  --accent: #1668C4;
+  --accent-soft: rgba(22,104,196,.10);
+  --nav-shadow: none;
+}
+
+[data-theme="lakefront"] {
+  color-scheme: dark;
+  --bg: #18324A;
+  --bg-image: url('../assets/img/theme-lakefront.webp');
+  --bg-overlay: linear-gradient(180deg, rgba(24,50,74,.30) 0%, rgba(24,50,74,.58) 42%, rgba(16,36,56,.82) 100%);
+  --surface: rgba(18, 44, 68, 0.56);
+  --surface-2: rgba(255,255,255,0.08);
+  --surface-glass: rgba(16, 40, 62, 0.52);
+  --border: rgba(210, 235, 255, 0.18);
+  --text: #F5FAFF;
+  --text-2: rgba(245,250,255,0.80);
+  --text-3: rgba(245,250,255,0.60);
+  --primary: #F2F8FF;
+  --on-primary: #15324A;
+  --accent: #9CD3FF;
+  --accent-soft: rgba(156,211,255,.16);
+  --nav-shadow: none;
+  --glass-blur: 12px;
+}
+
+[data-theme="blantyre"] {
+  color-scheme: dark;
+  --bg: #17120B;
+  --bg-image: url('../assets/img/theme-blantyre.webp');
+  --bg-overlay: linear-gradient(180deg, rgba(28,18,8,.10) 0%, rgba(28,18,8,.28) 40%, rgba(18,12,6,.72) 100%);
+  --surface: rgba(34, 24, 14, 0.52);
+  --surface-2: rgba(255,255,255,0.08);
+  --surface-glass: rgba(28, 20, 12, 0.50);
+  --border: rgba(255, 223, 170, 0.18);
+  --text: #FFF9F0;
+  --text-2: rgba(255,249,240,0.82);
+  --text-3: rgba(255,249,240,0.62);
+  --primary: #FFF3DC;
+  --on-primary: #2A1A0A;
+  --accent: #FFD76A;
+  --accent-soft: rgba(230,188,85,.16);
+  --nav-shadow: none;
+  --glass-blur: 12px;
+}
+
+[data-theme="lilongwe"] {
+  color-scheme: dark;
+  --bg: #101A24;
+  --bg-image: url('../assets/img/theme-lilongwe.webp');
+  --bg-overlay: linear-gradient(180deg, rgba(10,18,28,.24) 0%, rgba(10,18,28,.56) 45%, rgba(8,14,22,.84) 100%);
+  --surface: rgba(18, 28, 40, 0.54);
+  --surface-2: rgba(255,255,255,0.09);
+  --surface-glass: rgba(14, 24, 36, 0.52);
+  --border: rgba(150, 196, 255, 0.22);
+  --text: #F5F8FC;
+  --text-2: rgba(245,248,252,0.82);
+  --text-3: rgba(245,248,252,0.62);
+  --primary: #EAF3FF;
+  --on-primary: #102033;
+  --accent: #8CC6FF;
+  --accent-soft: rgba(140,198,255,.16);
+  --nav-shadow: none;
+  --glass-blur: 12px;
+}
