@@ -33,9 +33,9 @@
     ],
     admin: [
       { key: 'home', path: 'admin', label: 'Home', icon: ICONS.home, match: ['admin'] },
-      { key: 'services', path: 'admin/manage', label: 'Services', icon: ICONS.manage, match: ['admin/manage', 'admin/products', 'admin/vendors', 'admin/riders', 'admin/users', 'admin/zones', 'admin/ledger', 'admin/settings'] },
+      { key: 'services', path: 'admin/manage', label: 'Services', icon: ICONS.manage, match: ['admin/manage', 'admin/products', 'admin/vendors', 'admin/riders', 'admin/users', 'admin/zones', 'admin/stopwatch'] },
       { key: 'activity', path: 'admin/orders', label: 'Activity', icon: ICONS.activity, match: ['admin/orders', 'activity', 'orders'] },
-      { key: 'profile', path: 'profile', label: 'Profile', icon: ICONS.profile, match: ['profile'] }
+      { key: 'profile', path: 'profile', label: 'Profile', icon: ICONS.profile, match: ['profile', 'admin/ledger', 'admin/settings'] }
     ]
   };
 
@@ -45,8 +45,7 @@
     { path: 'admin/riders', label: 'Bikers' },
     { path: 'admin/users', label: 'Users' },
     { path: 'admin/zones', label: 'Zones & pricing' },
-    { path: 'admin/ledger', label: 'Provenance' },
-    { path: 'admin/settings', label: 'Settings' }
+    { path: 'admin/stopwatch', label: 'Stopwatch' }
   ];
 
   function role() {
@@ -485,52 +484,57 @@
 
     router.add('admin', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin');
+      renderShell('home');
       await callView('admin', 'dashboard', ctx);
     });
     router.add('admin/manage', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin/manage');
+      renderShell('services');
       await callView('admin', 'manage', ctx);
     });
     router.add('admin/products', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin/products');
+      renderShell('services');
       await callView('admin', 'products', ctx);
     });
     router.add('admin/vendors', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin/vendors');
+      renderShell('services');
       await callView('admin', 'vendors', ctx);
     });
     router.add('admin/orders', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin/orders');
+      renderShell('activity');
       await callView('admin', 'orders', ctx);
     });
     router.add('admin/riders', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin/riders');
+      renderShell('services');
       await callView('admin', 'riders', ctx);
     });
     router.add('admin/users', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin/users');
+      renderShell('services');
       await callView('admin', 'users', ctx);
     });
     router.add('admin/zones', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin/zones');
+      renderShell('services');
       await callView('admin', 'zones', ctx);
+    });
+    router.add('admin/stopwatch', async function (ctx) {
+      if (!guard(['admin'])) return;
+      renderShell('services');
+      await callView('admin', 'stopwatch', ctx);
     });
     router.add('admin/ledger', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin/ledger');
+      renderShell('profile');
       await callView('admin', 'ledger', ctx);
     });
     router.add('admin/settings', async function (ctx) {
       if (!guard(['admin'])) return;
-      renderShell('admin/settings');
+      renderShell('profile');
       await callView('admin', 'settings', ctx);
     });
 

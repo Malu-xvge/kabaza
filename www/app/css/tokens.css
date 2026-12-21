@@ -91,7 +91,7 @@
 [data-theme="lakefront"] {
   color-scheme: dark;
   --bg: #18324A;
-  --bg-image: url('../assets/img/theme-lakefront.webp');
+  --bg-image: url('../assets/img/theme-lakefront.jpeg');
   --bg-overlay: linear-gradient(180deg, rgba(24,50,74,.30) 0%, rgba(24,50,74,.58) 42%, rgba(16,36,56,.82) 100%);
   --surface: rgba(18, 44, 68, 0.56);
   --surface-2: rgba(255,255,255,0.08);
@@ -111,7 +111,7 @@
 [data-theme="blantyre"] {
   color-scheme: dark;
   --bg: #17120B;
-  --bg-image: url('../assets/img/theme-blantyre.webp');
+  --bg-image: url('../assets/img/theme-blantyre.jpeg');
   --bg-overlay: linear-gradient(180deg, rgba(28,18,8,.10) 0%, rgba(28,18,8,.28) 40%, rgba(18,12,6,.72) 100%);
   --surface: rgba(34, 24, 14, 0.52);
   --surface-2: rgba(255,255,255,0.08);
@@ -131,7 +131,7 @@
 [data-theme="lilongwe"] {
   color-scheme: dark;
   --bg: #101A24;
-  --bg-image: url('../assets/img/theme-lilongwe.webp');
+  --bg-image: url('../assets/img/theme-lilongwe.jpeg');
   --bg-overlay: linear-gradient(180deg, rgba(10,18,28,.24) 0%, rgba(10,18,28,.56) 45%, rgba(8,14,22,.84) 100%);
   --surface: rgba(18, 28, 40, 0.54);
   --surface-2: rgba(255,255,255,0.09);

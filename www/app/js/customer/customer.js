@@ -12,7 +12,7 @@
   var LOCATION_KEY = 'kbz_last_location';
 
     var ICONS = {
-    ride: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.85 7h10.29l1.08 3.11H5.77L6.85 7zM19 17H5v-5h14v5z"/><circle cx="7.5" cy="14.5" r="1.5"/><circle cx="16.5" cy="14.5" r="1.5"/></svg>',
+    ride: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17h4.2l3.1-6.2h3.4l2.3 6.2h-3.2"/><path d="M12.8 10.8 11 7.5H8.8"/><path d="M15.5 6.8h2.7l1.2 3"/><path d="M9 17h6"/></svg>',
     delivery: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5S5.17 15.5 6 15.5s1.5.67 1.5 1.5S6.83 18.5 6 18.5zm13.5-9 1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>',
     food: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>',
     groceries: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm6 16H6V8h2v2c0 .55.45 1 1 1s1-.45 1-1V8h4v2c0 .55.45 1 1 1s1-.45 1-1V8h2v12z"/></svg>',
@@ -1554,9 +1554,10 @@
 
   function serviceTile(path, name, sub, icon, badge) {
     return '<a class="service-tile" href="#/' + path + '">' +
-      '<div class="service-tile__top"><div class="service-tile__name">' + ui.esc(name) + '</div>' +
-      (badge ? '<span class="age-badge">' + ui.esc(badge) + '</span>' : '<div class="service-tile__icon">' + icon + '</div>') + '</div>' +
-      '<div class="service-tile__sub">' + ui.esc(sub) + '</div>' +
+      '<span class="service-tile__icon">' + icon + '</span>' +
+      '<span class="service-tile__body"><strong class="service-tile__name">' + ui.esc(name) + '</strong>' +
+        '<small class="service-tile__sub">' + ui.esc(sub) + '</small></span>' +
+      (badge ? '<span class="age-badge">' + ui.esc(badge) + '</span>' : '<span class="service-tile__chev">' + ICONS.chevron + '</span>') +
     '</a>';
   }
 

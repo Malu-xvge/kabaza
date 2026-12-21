@@ -14,7 +14,8 @@
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.8l6.5-.9L12 3z"/></svg>',
     chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
-    location: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'
+    location: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    stock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>'
   };
 
   function main() { return document.getElementById('main'); }
@@ -64,42 +65,74 @@
     });
     var partnerCount = products.filter(function (p) { return p.source === 'partner'; }).length;
 
-    main().innerHTML = page('Dashboard', '',
-      '<a class="btn btn--primary" href="#/admin/products">+ Add product</a>',
-      '<div class="kpi-grid">' +
-        '<div class="kpi"><span>Orders today</span><strong>' + today.length + '</strong><small>' + activeOrders.length + ' active now</small></div>' +
-        '<div class="kpi"><span>Revenue (paid)</span><strong>' + ui.money(revenue) + '</strong><small>' + payments.length + ' transactions</small></div>' +
-        '<div class="kpi"><span>Active bikers</span><strong>' + riders.filter(function (r) { return r.is_online; }).length + '</strong><small>of ' + riders.length + ' registered</small></div>' +
-        '<div class="kpi"><span>Products</span><strong>' + products.length + '</strong><small>' + partnerCount + ' partner-sourced</small></div>' +
-      '</div>' +
-
-      (lowStock.length ? '<div class="notice notice--warn"><strong>' + lowStock.length +
-        ' items are low on stock.</strong> <a href="#/admin/products">Review products →</a></div>' : '') +
-
-      '<div class="dash-columns">' +
-        '<div>' + ui.section('Recent orders', 'Latest customer activity', '<a class="link-arrow" href="#/admin/orders">All orders →</a>') +
-          '<div class="compact-list">' + orders.slice(0, 5).map(function (o) {
-            return '<a class="compact-row" href="#/orders/' + ui.esc(o.id) + '">' +
-              '<span><strong>' + ui.esc(o.kind) + '</strong><br><small class="muted">' + ui.esc(o.dropoff_address || '—') + '</small></span>' +
-              ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></a>';
-          }).join('') + '</div>' +
+    main().innerHTML =
+      '<div class="page page--admin dashboard-page">' +
+        '<div class="stat-strip">' +
+          '<div class="stat-card"><span>Orders today</span><strong>' + today.length + '</strong><small>' + activeOrders.length + ' active now</small></div>' +
+          '<div class="stat-card"><span>Revenue paid</span><strong>' + ui.money(revenue) + '</strong><small>' + payments.length + ' transactions</small></div>' +
+          '<div class="stat-card"><span>Active bikers</span><strong>' + riders.filter(function (r) { return r.is_online; }).length + '</strong><small>of ' + riders.length + ' registered</small></div>' +
+          '<div class="stat-card"><span>Products</span><strong>' + products.length + '</strong><small>' + partnerCount + ' partner-sourced</small></div>' +
         '</div>' +
-        '<div>' + ui.section('Stock watch', 'KABAZA-owned products') +
-          '<div class="compact-list">' + (lowStock.length ? lowStock.slice(0, 6).map(function (p) {
-            return '<div class="compact-row"><span>' + ui.esc(p.name) + '</span>' +
-              '<span class="pill pill--warning">' + Number(p.stock_qty) + ' left</span></div>';
-          }).join('') : '<p class="muted">All stock levels look healthy.</p>') + '</div>' +
-          ui.section('Team', 'Accounts') +
-          '<div class="compact-list">' +
-            '<div class="compact-row"><span>Admins</span><strong>' + users.filter(function (u) { return u.role === 'admin'; }).length + '</strong></div>' +
-            '<div class="compact-row"><span>Bikers</span><strong>' + users.filter(function (u) { return u.role === 'rider'; }).length + '</strong></div>' +
-            '<div class="compact-row"><span>Customers</span><strong>' + users.filter(function (u) { return u.role === 'customer'; }).length + '</strong></div>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
 
-      '<div class="notice notice--info">Every order is written to a hash-chained provenance ledger. ' +
-        '<a href="#/admin/ledger">View ledger →</a></div>'
+        (lowStock.length ? '<div class="notice notice--warn"><strong>' + lowStock.length +
+          ' items are low on stock.</strong> <a href="#/admin/products">Review products →</a></div>' : '') +
+
+        '<div class="dash-grid">' +
+          '<section class="dash-panel">' +
+            ui.section('Recent orders', '', '<a class="link-arrow" href="#/admin/orders">All orders →</a>') +
+            '<div class="compact-list">' + orders.slice(0, 6).map(function (o) {
+              return '<a class="compact-row" href="#/orders/' + ui.esc(o.id) + '">' +
+                '<span class="compact-row__main"><strong>' + ui.esc(o.kind) + '</strong><small class="muted">' + ui.esc(o.dropoff_address || '—') + '</small></span>' +
+                ui.statusPill(o.status) + '<strong>' + ui.money(o.total) + '</strong></a>';
+            }).join('') + '</div>' +
+          '</section>' +
+          '<section class="dash-panel">' +
+            ui.section('Stock watch', '', '<a class="link-arrow" href="#/admin/stopwatch">Stopwatch →</a>') +
+            '<div class="compact-list">' + (lowStock.length ? lowStock.slice(0, 5).map(function (p) {
+              return '<div class="compact-row"><span class="compact-row__main">' + ui.esc(p.name) + '</span>' +
+                '<span class="pill pill--warning">' + Number(p.stock_qty) + ' left</span></div>';
+            }).join('') : '<p class="muted">All stock levels look healthy.</p>') + '</div>' +
+            ui.section('Team', '') +
+            '<div class="compact-list">' +
+              '<div class="compact-row"><span class="compact-row__main">Admins</span><strong>' + users.filter(function (u) { return u.role === 'admin'; }).length + '</strong></div>' +
+              '<div class="compact-row"><span class="compact-row__main">Bikers</span><strong>' + users.filter(function (u) { return u.role === 'rider'; }).length + '</strong></div>' +
+              '<div class="compact-row"><span class="compact-row__main">Customers</span><strong>' + users.filter(function (u) { return u.role === 'customer'; }).length + '</strong></div>' +
+            '</div>' +
+          '</section>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // --------------------------------------------------------------- stopwatch
+  async function stopwatch(ctx, session) {
+    var products = await db.listProducts({ activeOnly: false });
+    var owned = products.filter(function (p) { return p.source === 'kabaza'; });
+    var qty = function (p) { return Math.max(0, Number(p.stock_qty) || 0); };
+    var available = owned.reduce(function (n, p) { return n + qty(p); }, 0);
+    var outCount = owned.filter(function (p) { return qty(p) === 0; }).length;
+    var lowCount = owned.filter(function (p) { return qty(p) > 0 && qty(p) < 10; }).length;
+    var healthyCount = owned.length - lowCount - outCount;
+
+    main().innerHTML = page('Stopwatch', 'General stock overview', '',
+      '<div class="stat-strip stat-strip--stock">' +
+        '<div class="stat-card"><span>Products tracked</span><strong>' + products.length + '</strong><small>' + owned.length + ' in KABAZA stock</small></div>' +
+        '<div class="stat-card"><span>Available units</span><strong>' + available + '</strong><small>Across KABAZA stock</small></div>' +
+        '<div class="stat-card"><span>Low stock</span><strong>' + lowCount + '</strong><small>Fewer than 10 units</small></div>' +
+        '<div class="stat-card"><span>Out of stock</span><strong>' + outCount + '</strong><small>Needs restock</small></div>' +
+      '</div>' +
+      ui.section('Quick stock levels', '', '') +
+      '<div class="compact-list">' +
+        '<div class="compact-row"><span class="compact-row__main">Healthy (10+ units)</span><strong>' + healthyCount + '</strong></div>' +
+        '<div class="compact-row"><span class="compact-row__main">Low (1–9 units)</span><strong>' + lowCount + '</strong></div>' +
+        '<div class="compact-row"><span class="compact-row__main">Out of stock</span><strong>' + outCount + '</strong></div>' +
+      '</div>' +
+      (lowCount + outCount
+        ? ui.section('Needs attention', '', '') +
+          '<div class="compact-list">' + owned.filter(function (p) { return qty(p) < 10; }).slice(0, 8).map(function (p) {
+            return '<div class="compact-row"><span class="compact-row__main">' + ui.esc(p.name) + '</span>' +
+              '<span class="pill pill--warning">' + qty(p) + ' left</span></div>';
+          }).join('') + '</div>'
+        : '')
     );
   }
 
@@ -181,24 +214,26 @@
   }
 
   function productsTable(list, categories, filter) {
-    return table(['Product', 'Category', 'Source', 'Price', 'Stock', 'Status', 'Actions'],
-      list.map(function (p) {
-        var cat = categories.filter(function (c) { return c.id === p.category_id; })[0];
-        var featured = Boolean(p.is_featured);
-        return '<tr>' +
-          '<td><strong>' + ui.esc(p.name) + '</strong><br><small class="muted">' + ui.esc(p.sku || '') + '</small>' +
-            (p.age_restricted ? ' ' + ui.ageBadge() : '') + '</td>' +
-          '<td>' + ui.esc(cat ? cat.name : '—') + '</td>' +
-          '<td>' + ui.sourceBadge(p) + '</td>' +
-          '<td>' + ui.money(p.price) + '</td>' +
-          '<td>' + (p.source === 'kabaza' ? '<span class="' + (Number(p.stock_qty) < 10 ? 'danger-text' : '') + '">' + Number(p.stock_qty) + '</span>' : '—') + '</td>' +
-          '<td>' + ui.statusPill(p.is_active ? 'online' : 'offline') + '</td>' +
-          '<td class="actions-cell">' +
-            '<button class="icon-btn" data-edit-product="' + ui.esc(p.id) + '" title="Edit">' + ICONS.edit + '</button>' +
-            '<button class="icon-btn" data-toggle-product="' + ui.esc(p.id) + '" title="Activate / deactivate">' + ICONS.power + '</button>' +
-            '<button class="icon-btn icon-btn--danger" data-delete-product="' + ui.esc(p.id) + '" title="Delete">' + ICONS.trash + '</button>' +
-          '</td></tr>';
-      }), 'No products found');
+    if (!list.length) return ui.empty('No products found', '');
+    return '<div class="product-list">' + list.map(function (p) {
+      var cat = categories.filter(function (c) { return c.id === p.category_id; })[0];
+      var stock = p.source === 'kabaza' ? (Number(p.stock_qty) || 0) : null;
+      return '<div class="product-row">' +
+        '<div class="product-row__main"><strong>' + ui.esc(p.name) + '</strong>' +
+          '<small>' + ui.esc(p.sku || '') + '</small>' + (p.age_restricted ? ui.ageBadge() : '') + '</div>' +
+        '<div class="product-row__meta">' + ui.esc(cat ? cat.name : '—') + '</div>' +
+        '<div class="product-row__meta">' + ui.sourceBadge(p) + '</div>' +
+        '<div class="product-row__price">' + ui.money(p.price) + '</div>' +
+        '<div class="product-row__stock' + (stock !== null && stock < 10 ? ' danger-text' : '') + '">' +
+          (stock === null ? '—' : stock) + '</div>' +
+        '<div class="product-row__status">' + ui.statusPill(p.is_active ? 'online' : 'offline') + '</div>' +
+        '<div class="actions-cell product-row__actions">' +
+          '<button class="icon-btn" data-edit-product="' + ui.esc(p.id) + '" title="Edit">' + ICONS.edit + '</button>' +
+          '<button class="icon-btn" data-toggle-product="' + ui.esc(p.id) + '" title="Activate / deactivate">' + ICONS.power + '</button>' +
+          '<button class="icon-btn icon-btn--danger" data-delete-product="' + ui.esc(p.id) + '" title="Delete">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') + '</div>';
   }
 
 
@@ -861,13 +896,12 @@
     var demo = KBZ.app && KBZ.app.isDemo && KBZ.app.isDemo();
     main().innerHTML =
       '<div class="page uber-page profile-page">' +
-        '<h1 class="uber-title">Profile</h1>' +
         '<div class="profile-hero profile-hero--uber">' +
-          '<label class="avatar-upload" title="Change photo">' + ui.avatar(p.full_name, p.avatar_url, 72) +
+          '<div class="profile-hero__meta"><h2>' + ui.esc(p.full_name || 'Admin') + '</h2><p>' + ui.esc(p.phone || p.email || '') + '</p></div>' +
+          '<label class="avatar-upload" title="Change photo">' + ui.avatar(p.full_name, p.avatar_url, 64) +
             '<input type="file" id="avatar-input" accept="image/*" class="visually-hidden">' +
             '<span class="avatar-upload__badge">Edit</span>' +
           '</label>' +
-          '<div class="profile-hero__meta"><h2>' + ui.esc(p.full_name || 'Admin') + '</h2><p>' + ui.esc(p.phone || p.email || '') + '</p></div>' +
         '</div>' +
         '<div class="card profile-card"><div class="profile-card__head"><h3>Personal details</h3></div>' +
           '<form id="profile-form" class="form-grid">' +
@@ -877,9 +911,10 @@
             '<div class="form-actions"><button class="btn btn--primary" type="submit">Save changes</button></div>' +
           '</form></div>' +
         '<div class="card profile-card"><div class="settings-list">' +
-          '<a class="settings-row" href="#/admin/manage"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>Manage</span><span class="settings-row__chev">' + ICONS.chevron + '</span></a>' +
-          '<a class="settings-row" href="#/admin/settings"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6H9.4L9 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h5.2l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4L18.9 13c.1-.3.1-.7.1-1z"/></svg></span><span>Settings</span><span class="settings-row__chev">' + ICONS.chevron + '</span></a>' +
+          '<a class="settings-row" href="#/admin/manage"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span class="settings-row__body"><strong>Services</strong><small>Manage the KABAZA network</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></a>' +
           '<button class="settings-row" type="button" data-open-theme-picker="1"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 1 0 0 19c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h1.9A3.4 3.4 0 0 0 19.5 12 7.5 7.5 0 0 0 12 2.5Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span><span class="settings-row__body"><strong>Appearance</strong><small data-theme-name>' + ui.esc((KBZ.app && KBZ.app.themeName && KBZ.app.themeName((KBZ.app.getTheme && KBZ.app.getTheme()) || 'dark')) || 'Dark') + '</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></button>' +
+          '<a class="settings-row" href="#/admin/settings"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6H9.4L9 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h5.2l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4L18.9 13c.1-.3.1-.7.1-1z"/></svg></span><span class="settings-row__body"><strong>Settings</strong><small>Pricing, payments and backgrounds</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></a>' +
+          '<a class="settings-row" href="#/admin/ledger"><span class="settings-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.1 0l2-2A5 5 0 0 0 12 3.9l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"/></svg></span><span class="settings-row__body"><strong>View ledger</strong><small>Provenance chain</small></span><span class="settings-row__chev">' + ICONS.chevron + '</span></a>' +
         '</div></div>' +
         '<div class="profile-logout-wrap"><button class="btn btn--ghost btn--danger btn--block" id="signout-btn" type="button">Log out</button></div>' +
       '</div>';
@@ -903,9 +938,9 @@
 
   async function manage(ctx, session) {
     main().innerHTML =
-      '<div class="page uber-page">' +
+      '<div class="page uber-page admin-services-page">' +
         '<div class="page-head"><div><p class="eyebrow">KABAZA operations</p>' +
-          '<h1 class="uber-title">Manage</h1><p class="muted">Admin tools and settings.</p></div></div>' +
+          '<h1 class="uber-title">Services</h1><p class="muted">Manage the KABAZA network and stock.</p></div></div>' +
         '<div class="manage-grid">' + manageLinks().join('') + '</div>' +
       '</div>';
   }
@@ -917,25 +952,19 @@
       { path: '#/admin/riders', label: 'Bikers', sub: 'Approvals and coverage', icon: ICONS.star },
       { path: '#/admin/users', label: 'Users', sub: 'Roles and access', icon: ICONS.chevron },
       { path: '#/admin/zones', label: 'Zones & pricing', sub: 'Areas and fares', icon: ICONS.location },
-      { path: '#/admin/ledger', label: 'Provenance', sub: 'Audit trail', icon: ICONS.chevron },
-      { path: '#/admin/settings', label: 'Settings', sub: 'App configuration', icon: ICONS.power }
+      { path: '#/admin/stopwatch', label: 'Stopwatch', sub: 'General stock overview', icon: ICONS.stock }
     ];
-    var html = links.map(function (x) {
+    return links.map(function (x) {
       return '<a class="manage-tile" href="' + x.path + '">' +
         '<span class="manage-tile__icon">' + x.icon + '</span>' +
         '<span class="manage-tile__body"><strong>' + ui.esc(x.label) + '</strong><small>' + ui.esc(x.sub) + '</small></span>' +
         '<span class="manage-tile__chev">' + ICONS.chevron + '</span>' +
       '</a>';
     });
-    html.push('<button class="manage-tile manage-tile--button" type="button" data-open-theme-picker="1">' +
-      '<span class="manage-tile__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="22" height="22"><path d="M12 2.5a9.5 9.5 0 1 0 0 19c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h1.9A3.4 3.4 0 0 0 19.5 12 7.5 7.5 0 0 0 12 2.5Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span>' +
-      '<span class="manage-tile__body"><strong>Appearance</strong><small data-theme-name>' + ui.esc((KBZ.app && KBZ.app.themeName && KBZ.app.themeName((KBZ.app.getTheme && KBZ.app.getTheme()) || 'dark')) || 'Dark') + '</small></span>' +
-      '<span class="manage-tile__chev">' + ICONS.chevron + '</span></button>');
-    return html;
   }
 
   KBZ.admin = { manage: manage,
-    dashboard: dashboard, products: products, vendors: vendors, orders: orders,
+    dashboard: dashboard, stopwatch: stopwatch, products: products, vendors: vendors, orders: orders,
     orderDetail: orderDetail, riders: riders, users: users, zones: zones,
     ledger: ledger, settings: settings, profile: profile
   };
